@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Last Call — Digital Twin</title>
+<style>
+:root {
+  --bg:      #0a0806;
+  --bg2:     #111008;
+  --bg3:     #1a1408;
+  --card:    rgba(255,255,255,0.04);
+  --card2:   rgba(255,255,255,0.07);
+  --border:  rgba(255,255,255,0.09);
+  --border2: rgba(255,255,255,0.18);
+  --border3: rgba(255,215,0,0.35);
+  --t1: #FFFFFF;
+  --t2: #D4C4A0;
+  --t3: #8A7A60;
+  --t4: #4A3C28;
+  --gold:  #FFD700;
+  --gold2: #FFC200;
+  --gold3: rgba(255,215,0,0.15);
+  --red:   #E05030;
+  --green: #50A060;
+  --cyan:  #40909A;
+  --r:  14px;
+  --r2: 20px;
+  --scan: 0.014;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overscroll-behavior: none; }
+body { background: var(--bg); color: var(--t1); font-family: Georgia, 'Times New Roman', serif; min-height: 100%; -webkit-font-smoothing: antialiased; }
+body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,var(--scan)) 2px, rgba(0,0,0,var(--scan)) 4px); }
+
+@keyframes screenIn  { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeUp    { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@keyframes moodPop   { from { transform:scale(0.3); opacity:0; } to { transform:scale(1); opacity:1; } }
+@keyframes titlePulse{ 0%,100%{text-shadow:0 0 24px rgba(255,215,0,0.10);} 50%{text-shadow:0 0 48px rgba(255,215,0,0.28),0 0 90px rgba(255,215,0,0.06);} }
+@keyframes vibePulse { 0%,100%{filter:brightness(1);} 50%{filter:brightness(1.9);box-shadow:0 0 16px rgba(255,215,0,0.45);} }
+@keyframes shake     { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-5px);} 40%{transform:translateX(5px);} 60%{transform:translateX(-3px);} 80%{transform:translateX(3px);} }
+@keyframes badgeIn   { from { opacity:0; transform:scale(0.65) translateY(4px); } to { opacity:1; transform:scale(1) translateY(0); } }
+
+.screen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; overflow-y:auto; -webkit-overflow-scrolling:touch; opacity:0; pointer-events:none; transition:opacity 0.26s ease; padding:28px 16px 60px; }
+.screen.active { opacity:1; pointer-events:all; }
+.inner { width:100%; max-width:440px; }
+.screen.active .inner { animation:screenIn 0.32s ease both; }
+
+#s-title { background: radial-gradient(ellipse 110% 55% at 50% 0%, #1f1204 0%, transparent 65%), var(--bg); justify-content:center; }
+.title-eyebrow { font-family:'Courier New',monospace; font-size:9px; letter-spacing:8px; color:var(--t4); text-transform:uppercase; text-align:center; margin-bottom:14px; }
+.title-main { font-size:clamp(38px,10vw,56px); font-weight:normal; color:var(--gold); letter-spacing:5px; text-align:center; animation:titlePulse 4s ease-in-out infinite; }
+.title-build { font-family:'Courier New',monospace; font-size:10px; color:var(--t4); text-align:center; letter-spacing:4px; margin-top:5px; }
+.title-rule { width:36px; height:1px; background:var(--t4); margin:18px auto; }
+.title-sub { font-size:15px; font-style:italic; color:var(--t3); text-align:center; line-height:1.8; margin-bottom:32px; }
+
+.sync-box { background:rgba(0,0,0,0.4); border:1px solid var(--border); border-radius:var(--r); padding:18px; }
+.sync-label { font-family:'Courier New',monospace; font-size:9px; letter-spacing:5px; color:var(--t4); text-transform:uppercase; margin-bottom:10px; }
+.sync-input { width:100%; padding:12px 14px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:10px; color:var(--gold); font-family:'Courier New',monospace; font-size:12px; outline:none; transition:border-color 0.2s; resize:none; word-break:break-all; line-height:1.5; }
+.sync-input:focus { border-color:var(--gold2); }
+.sync-input.shake { animation:shake 0.4s ease; border-color:var(--red); }
+.sync-input::placeholder { color:var(--t4); }
+
+.sel-eyebrow { text-align:center; font-family:'Courier New',monospace; font-size:9px; letter-spacing:7px; color:var(--t4); text-transform:uppercase; margin-bottom:26px; }
+.sel-card { background:var(--card); border:1px solid var(--border); border-radius:var(--r2); padding:22px 20px; cursor:pointer; transition:all 0.22s ease; margin-bottom:12px; }
+.sel-card:hover { border-color:var(--gold2); background:rgba(255,215,0,0.05); transform:translateY(-2px); }
+.sel-card:active { transform:scale(0.98); }
+.sel-tag { font-family:'Courier New',monospace; font-size:9px; letter-spacing:4px; color:var(--gold2); text-transform:uppercase; margin-bottom:6px; }
+.sel-icon { font-size:34px; margin-bottom:8px; display:block; }
+.sel-title { font-size:20px; font-weight:normal; color:var(--t1); margin-bottom:6px; }
+.sel-desc { font-size:13px; color:var(--t2); line-height:1.75; }
+.risk-pill { display:inline-block; margin-top:10px; padding:3px 11px; font-family:'Courier New',monospace; font-size:9px; letter-spacing:2px; text-transform:uppercase; border-radius:8px; }
+.risk-high { background:rgba(224,80,48,0.1); color:#E09070; border:1px solid rgba(224,80,48,0.3); }
+.risk-warm { background:var(--gold3); color:var(--gold); border:1px solid rgba(255,215,0,0.3); }
+
+#s-intro { justify-content:center; text-align:center; }
+.intro-icon     { font-size:58px; margin-bottom:14px; }
+.intro-mode     { font-family:'Courier New',monospace; font-size:9px; letter-spacing:6px; color:var(--t4); text-transform:uppercase; margin-bottom:8px; }
+.intro-title    { font-size:28px; font-weight:normal; color:var(--t1); margin-bottom:4px; }
+.intro-subtitle { font-size:13px; color:var(--gold); letter-spacing:2px; margin-bottom:22px; }
+.intro-setting  { font-size:14px; font-style:italic; color:var(--t2); line-height:1.9; text-align:left; padding:16px 18px; background:var(--card); border:1px solid var(--border); border-left:2px solid var(--gold2); border-radius:0 var(--r) var(--r) 0; margin-bottom:28px; }
+
+#s-game { padding:0; justify-content:flex-start; }
+.gscroll { width:100%; max-width:440px; padding:14px 15px 68px; margin:0 auto; }
+.game-hdr { display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--border); margin-bottom:14px; }
+.gh-title { font-family:'Courier New',monospace; font-size:9px; letter-spacing:5px; color:var(--t4); text-transform:uppercase; }
+.gh-pills { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+.pill { font-family:'Courier New',monospace; font-size:8px; letter-spacing:2px; padding:3px 9px; border-radius:6px; text-transform:uppercase; }
+.pill-ch   { background:var(--card); border:1px solid var(--border); color:var(--t3); }
+.pill-mode { background:var(--gold3); border:1px solid rgba(255,215,0,0.25); color:var(--gold); }
+
+.flags-bar { display:flex; flex-wrap:wrap; gap:6px; min-height:16px; margin-bottom:10px; }
+.flag-badge { font-family:'Courier New',monospace; font-size:8px; letter-spacing:1px; padding:2px 8px; border-radius:5px; animation:badgeIn 0.3s ease both; }
+.f-osi    { background:rgba(40,120,140,0.15); border:1px solid rgba(40,120,140,0.3); color:#60B8C8; }
+.f-lisa   { background:rgba(60,140,80,0.12);  border:1px solid rgba(60,140,80,0.28);  color:#80C890; }
+.f-shared { background:var(--gold3); border:1px solid rgba(255,215,0,0.28); color:var(--gold); }
+
+.scene-visual { text-align:center; padding:10px 0 2px; }
+.mood-emoji { font-size:52px; display:block; animation:moodPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275) both; }
+.scene-label { font-family:'Courier New',monospace; font-size:9px; letter-spacing:4px; color:var(--t4); text-transform:uppercase; margin-top:6px; }
+
+.narration { font-size:14px; color:var(--t2); font-style:italic; line-height:1.95; text-align:center; padding:10px 6px; animation:fadeUp 0.3s ease 0.05s both; }
+
+.npc-dialogue { background:rgba(255,255,255,0.03); border-left:2px solid var(--gold2); border-radius:0 var(--r) var(--r) 0; padding:14px 16px; margin:12px 0; animation:fadeUp 0.3s ease 0.12s both; }
+.npc-speaker { font-family:'Courier New',monospace; font-size:9px; letter-spacing:4px; color:var(--gold); text-transform:uppercase; margin-bottom:8px; font-style:normal; display:flex; align-items:center; gap:7px; }
+.npc-speaker::before { content:'▶'; font-size:7px; }
+.npc-text { font-size:17px; font-style:italic; line-height:1.75; color:var(--t1); }
+
+.exit-banner { background:rgba(224,80,48,0.08); border:1px solid rgba(224,80,48,0.3); border-radius:var(--r); padding:11px 14px; margin-bottom:12px; font-family:'Courier New',monospace; font-size:9px; letter-spacing:2px; color:#D08060; text-transform:uppercase; animation:fadeUp 0.3s ease both; }
+
+.choices { margin-top:14px; }
+.choice-btn { display:block; width:100%; margin-bottom:10px; padding:15px 16px; text-align:left; background:var(--card); border:1px solid var(--border); border-radius:var(--r); color:var(--t1); font-family:Georgia,serif; font-size:15px; cursor:pointer; line-height:1.6; transition:all 0.18s ease; animation:fadeUp 0.3s ease both; }
+.choice-btn:hover  { border-color:var(--gold2); background:rgba(255,215,0,0.05); transform:translateX(3px); }
+.choice-btn:active { transform:scale(0.98); }
+.choice-btn.selected { border-color:var(--gold); background:rgba(255,215,0,0.07); pointer-events:none; }
+.choice-btn.dimmed   { opacity:0.22; pointer-events:none; }
+.choice-label { display:block; font-family:'Courier New',monospace; font-size:9px; letter-spacing:3px; color:var(--gold); text-transform:uppercase; margin-bottom:6px; }
+.choice-delta { font-family:'Courier New',monospace; font-size:9px; color:var(--gold); margin-left:8px; opacity:0; transition:opacity 0.3s; }
+.choice-btn.selected .choice-delta { opacity:1; }
+
+.vibe-section { margin-top:20px; padding-top:14px; border-top:1px solid var(--border); }
+.vibe-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.vibe-label { font-family:'Courier New',monospace; font-size:9px; letter-spacing:4px; color:var(--t3); text-transform:uppercase; }
+.vibe-num { font-family:'Courier New',monospace; font-size:13px; color:var(--gold); }
+.vibe-bar { height:4px; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden; }
+.vibe-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,#8B4513,#FFD700,#FFF0A0); background-size:200% auto; transition:width 0.65s cubic-bezier(0.4,0,0.2,1); box-shadow:0 0 8px rgba(255,215,0,0.25); }
+.vibe-fill.pulse { animation:vibePulse 0.55s ease; }
+.vibe-status { font-family:'Courier New',monospace; font-size:9px; color:var(--t3); text-align:right; margin-top:5px; min-height:15px; letter-spacing:1px; transition:color 0.4s; }
+
+#s-end { justify-content:flex-start; }
+.end-emoji { font-size:52px; text-align:center; margin-bottom:12px; }
+.end-eyebrow { font-family:'Courier New',monospace; font-size:9px; letter-spacing:7px; color:var(--t4); text-align:center; text-transform:uppercase; margin-bottom:10px; }
+.outcome-badge { display:block; width:fit-content; margin:0 auto 14px; padding:5px 18px; border-radius:8px; font-family:'Courier New',monospace; font-size:11px; letter-spacing:3px; text-transform:uppercase; text-align:center; }
+.b-high   { background:rgba(255,215,0,0.1);  border:1px solid rgba(255,215,0,0.35); color:var(--gold); }
+.b-mid    { background:rgba(200,160,40,0.08); border:1px solid rgba(200,160,40,0.28); color:#D4A030; }
+.b-reject { background:rgba(224,80,48,0.08); border:1px solid rgba(224,80,48,0.28); color:#D08060; }
+.end-title { font-size:24px; font-weight:normal; text-align:center; color:var(--t1); margin-bottom:16px; }
+.end-story { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:20px; margin-bottom:20px; font-style:italic; font-size:15px; line-height:1.95; color:var(--t2); }
+
+.milestone-box { background:rgba(255,215,0,0.04); border:1px solid rgba(255,215,0,0.15); border-radius:var(--r); padding:16px; margin-bottom:16px; }
+.milestone-title { font-family:'Courier New',monospace; font-size:9px; letter-spacing:4px; color:var(--gold); text-transform:uppercase; margin-bottom:10px; }
+.milestone-row { display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-bottom:1px solid var(--border); font-size:12px; }
+.milestone-row:last-child { border-bottom:none; }
+.m-key { font-family:'Courier New',monospace; color:var(--t3); font-size:10px; letter-spacing:1px; }
+.m-val { color:var(--t1); font-size:13px; }
+
+.flags-summary-label { font-family:'Courier New',monospace; font-size:9px; letter-spacing:4px; color:var(--t4); text-transform:uppercase; margin-bottom:8px; }
+.flags-list { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; }
+
+.sync-display-wrap { margin-bottom:20px; }
+.sync-display { width:100%; padding:13px 14px; background:rgba(0,0,0,0.5); border:1px solid var(--border); border-radius:10px; color:var(--gold); font-family:'Courier New',monospace; font-size:11px; word-break:break-all; text-align:center; cursor:pointer; user-select:all; -webkit-user-select:all; transition:background 0.2s; line-height:1.6; }
+.sync-display:active { background:rgba(0,0,0,0.7); }
+.sync-hint { font-family:'Courier New',monospace; font-size:9px; color:var(--t4); text-align:center; margin-top:6px; letter-spacing:2px; }
+
+.btn { display:block; width:100%; padding:15px 18px; background:var(--card); border:1px solid var(--border); border-radius:var(--r); color:var(--t1); font-family:Georgia,serif; font-size:15px; cursor:pointer; transition:all 0.18s ease; text-align:left; line-height:1.5; }
+.btn:active { transform:scale(0.97); }
+.btn:hover  { border-color:var(--gold2); background:rgba(255,215,0,0.05); }
+.btn-primary { background:linear-gradient(135deg,#7A4E0A,#3A2206); border:1px solid rgba(255,215,0,0.4); color:var(--gold); text-align:center; font-family:'Courier New',monospace; font-size:11px; letter-spacing:4px; text-transform:uppercase; padding:16px; }
+.btn-primary:hover { background:linear-gradient(135deg,#9A6610,#5A3208); border-color:rgba(255,215,0,0.65); }
+.btn-ghost { background:none; border:1px solid var(--border); color:var(--t3); font-family:'Courier New',monospace; font-size:10px; letter-spacing:3px; text-transform:uppercase; text-align:center; padding:13px; }
+.btn-ghost:hover { border-color:var(--border2); color:var(--t2); }
+
+.mt8 {margin-top:8px;} .mt12{margin-top:12px;} .mt16{margin-top:16px;} .mt20{margin-top:20px;} .mt24{margin-top:24px;}
+
+#overlay { position:fixed; inset:0; background:var(--bg); pointer-events:none; opacity:0; z-index:9998; transition:opacity 0.17s ease; }
+#overlay.on { opacity:1; pointer-events:all; }
+</style>
+</head>
+<body>
+<div id="overlay"></div>
+
+<div class="screen active" id="s-title">
+<div class="inner">
+  <div class="title-eyebrow">Persona Simulation Engine</div>
+  <div class="title-main">Last Call</div>
+  <div class="title-build">v3.0 · Digital Twin · Chapters 1–6</div>
+  <div class="title-rule"></div>
+  <p class="title-sub">A narrative sandbox built on real chemistry.<br>Two voices. Six chapters. Every flag matters.</p>
+  <button class="btn btn-primary" onclick="go('s-gender')">Start New Session</button>
+  <div class="sync-box mt16">
+    <div class="sync-label">Restore from Sync Code</div>
+    <textarea class="sync-input" id="sync-in" rows="3" placeholder="Paste partner sync code here..."></textarea>
+    <button class="btn btn-primary mt12" onclick="loadSync()">Restore Session</button>
+  </div>
+  <p style="font-family:'Courier New',monospace;font-size:9px;color:var(--t4);text-align:center;margin-top:14px;line-height:1.9;letter-spacing:1px;">SINGLE FILE · OFFLINE CAPABLE · SHARE SYNC CODES BETWEEN DEVICES</p>
+</div>
+</div>
+
+<div class="screen" id="s-gender">
+<div class="inner">
+  <div class="sel-eyebrow">Select Your Persona</div>
+  <div class="sel-card" onclick="selectGender('M')">
+    <div class="sel-tag">Persona · 01</div>
+    <span class="sel-icon">🎯</span>
+    <div class="sel-title">The Systematic Architect</div>
+    <div class="sel-desc">You run quiet forensics on every room you enter. Your wit is dry, your timing is deliberate, and your logistics are a love language. You notice things before they happen.</div>
+    <span class="risk-pill risk-warm">Osi's Voice</span>
+  </div>
+  <div class="sel-card" onclick="selectGender('F')">
+    <div class="sel-tag">Persona · 02</div>
+    <span class="sel-icon">🌸</span>
+    <div class="sel-title">The Social Catalyst</div>
+    <div class="sel-desc">You read rooms the way other people read books. Your warmth is genuine, your honesty is disarming, and you always have the most interesting version of what happened. Vulnerability is your move.</div>
+    <span class="risk-pill risk-warm">Lisa's Voice</span>
+  </div>
+  <button class="btn btn-ghost mt8" onclick="go('s-title')">← Back</button>
+</div>
+</div>
+
+<div class="screen" id="s-mode">
+<div class="inner">
+  <div class="sel-eyebrow">Select Your Mode</div>
+  <div class="sel-card" onclick="selectMode('encounter')">
+    <div class="sel-tag">Mode · 01</div>
+    <span class="sel-icon">🥃</span>
+    <div class="sel-title">The Encounter</div>
+    <div class="sel-desc">A private Abuja spot. Nothing was planned. One conversation decides everything. High-risk dialogue — the wrong move ends the session. The right one changes the whole night.</div>
+    <span class="risk-pill risk-high">High Risk · High Reward</span>
+  </div>
+  <div class="sel-card" onclick="selectMode('date')">
+    <div class="sel-tag">Mode · 02</div>
+    <span class="sel-icon">🕯️</span>
+    <div class="sel-title">The Date</div>
+    <div class="sel-desc">A proper venue. The dynamic is already established. Every flag set here carries into later chapters. This path is about building the record, not making a move.</div>
+    <span class="risk-pill risk-warm">Depth · Flag History</span>
+  </div>
+  <button class="btn btn-ghost mt8" onclick="go('s-gender')">← Back</button>
+</div>
+</div>
+
+<div class="screen" id="s-partner">
+<div class="inner">
+  <div class="sel-eyebrow">Select Simulation Profile</div>
+  <div id="partner-list"></div>
+  <button class="btn btn-ghost mt8" onclick="go('s-mode')">← Back</button>
+</div>
+</div>
+
+<div class="screen" id="s-intro">
+<div class="inner" style="text-align:center;">
+  <div class="intro-icon"     id="intro-icon"></div>
+  <div class="intro-mode"     id="intro-mode"></div>
+  <div class="intro-title"    id="intro-title"></div>
+  <div class="intro-subtitle" id="intro-subtitle"></div>
+  <div class="intro-setting"  id="intro-setting"></div>
+  <button class="btn btn-primary" onclick="beginChapter()">Begin Chapter</button>
+</div>
+</div>
+
+<div class="screen" id="s-game">
+<div class="gscroll" id="gscroll">
+  <div class="game-hdr">
+    <div class="gh-title">Last Call</div>
+    <div class="gh-pills">
+      <span class="pill pill-ch"   id="pill-ch">Ch.1</span>
+      <span class="pill pill-mode" id="pill-mode">—</span>
+    </div>
+  </div>
+  <div class="flags-bar" id="flags-bar"></div>
+  <div class="scene-visual">
+    <span class="mood-emoji" id="mood-emoji">🥃</span>
+    <div class="scene-label"  id="scene-label"></div>
+  </div>
+  <div class="narration"    id="narration"    style="display:none;"></div>
+  <div class="npc-dialogue" id="npc-dialogue" style="display:none;">
+    <div class="npc-speaker" id="npc-speaker"></div>
+    <span class="npc-text"   id="npc-text"></span>
+  </div>
+  <div id="exit-banner" class="exit-banner" style="display:none;">⚠ Affinity threshold not met — early exit triggered</div>
+  <div class="choices" id="choices"></div>
+  <div class="vibe-section">
+    <div class="vibe-row">
+      <span class="vibe-label">Affinity Score</span>
+      <span class="vibe-num" id="vibe-num">0</span>
+    </div>
+    <div class="vibe-bar"><div class="vibe-fill" id="vibe-fill" style="width:0%;"></div></div>
+    <div class="vibe-status" id="vibe-status"></div>
+  </div>
+</div>
+</div>
+
+<div class="screen" id="s-end">
+<div class="inner">
+  <div class="end-emoji"   id="end-emoji"></div>
+  <div class="end-eyebrow">Chapter Complete</div>
+  <div class="outcome-badge" id="end-badge"></div>
+  <div class="end-title"   id="end-title"></div>
+  <div class="end-story"   id="end-story"></div>
+  <div class="milestone-box" id="milestone-box">
+    <div class="milestone-title">Session Summary</div>
+    <div id="milestone-rows"></div>
+  </div>
+  <div style="margin-bottom:16px;">
+    <div class="flags-summary-label">Final Affinity Score</div>
+    <div class="vibe-bar"><div class="vibe-fill" id="end-vibe-fill" style="width:0%;"></div></div>
+    <div style="font-family:'Courier New',monospace;font-size:13px;color:var(--gold);text-align:right;margin-top:6px;" id="end-vibe-num"></div>
+  </div>
+  <div class="flags-summary-label">Flags Logged This Chapter</div>
+  <div class="flags-list" id="end-flags"></div>
+  <div class="sync-display-wrap">
+    <div class="sync-label">Sync Code — Share with Partner</div>
+    <div class="sync-display" id="sync-display" onclick="copySyncCode()"></div>
+    <div class="sync-hint">TAP TO COPY · PASTE ON ANY DEVICE · WORKS OFFLINE</div>
+  </div>
+  <!-- Continue button — shown only when next chapter data exists -->
+  <button class="btn btn-primary" id="btn-continue" onclick="nextChapter()" style="display:none; margin-bottom:12px;">
+    Continue — Chapter <span id="next-ch-num">2</span>
+  </button>
+  <button class="btn btn-primary" onclick="restartFlow()">New Session</button>
+  <button class="btn btn-ghost mt8" onclick="go('s-title')">Main Menu</button>
+</div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  STORY DATA  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+   Edit all narrative content here.
+   Engine is in the section below — do not modify it for content.
+════════════════════════════════════════════════════════════ */
+
+const PARTNERS = {
+  OL: {
+    id:   "OL",
+    name: "The Abuja Simulation",
+    desc: "Two distinct voices built from a real linguistic record. High accuracy. Private setting.",
+    npc:  { M:{name:"Lisa",archetype:"Social Catalyst",emoji:"🌸"}, F:{name:"Osi",archetype:"Systematic Architect",emoji:"🎯"} }
+  }
+};
+
+const MOODS = {
+  scanning:    {emoji:"👀", label:"Reading the room"},
+  amused:      {emoji:"😏", label:"She is amused"},
+  clocking:    {emoji:"🎯", label:"He is clocking it"},
+  testing:     {emoji:"⚡", label:"Testing the energy"},
+  intrigued:   {emoji:"✨", label:"Genuinely intrigued"},
+  warm_check:  {emoji:"💬", label:"Real check-in"},
+  checking_in: {emoji:"🌙", label:"Careful attention"},
+  open:        {emoji:"🌸", label:"She is open"},
+  soft:        {emoji:"🕯️",label:"Soft energy"},
+  playful:     {emoji:"😄", label:"Playful register"},
+  neutral:     {emoji:"☕", label:"Neutral ground"},
+  electric:    {emoji:"💫", label:"Electric tension"},
+  considering: {emoji:"🤔", label:"She is considering"},
+  cooling:     {emoji:"🌊", label:"Energy cooling"},
+  deep:        {emoji:"🌊", label:"Going deeper"},
+  pivot:       {emoji:"🚗", label:"The pivot"},
+  checkpoint:  {emoji:"🔐", label:"Checkpoint"},
+  exit:        {emoji:"🌫️",label:"Exit node"},
+};
+
+const VIBE_LEVELS = [
+  {min:0,  max:18,  text:"Cold frequency",             color:"#5A3015"},
+  {min:18, max:35,  text:"Warming up",                 color:"#7A5020"},
+  {min:35, max:55,  text:"Something building",         color:"#A07030"},
+  {min:55, max:75,  text:"Undeniable chemistry",       color:"#D4A020"},
+  {min:75, max:101, text:"Electric — fully locked in", color:"#FFD700"},
+];
+
+const FLAG_DISPLAY = {
+  /* ── Ch1 Osi flags ── */
+  wit_observed:          {label:"WIT.OBSERVED",      type:"f-osi"},
+  forensics_active:      {label:"FORENSICS.ACTIVE",  type:"f-osi"},
+  logistics_humor:       {label:"LOGISTICS.MODE",    type:"f-osi"},
+  noticed_detail:        {label:"DETAIL.NOTICED",    type:"f-osi"},
+  nerves_admitted:       {label:"NERVES.ADMITTED",   type:"f-osi"},
+  honest_mode:           {label:"HONEST.MODE",       type:"f-osi"},
+  early_vulnerability:   {label:"EARLY.OPEN",        type:"f-osi"},
+  /* ── Ch1 Lisa flags ── */
+  lisa_teasing:          {label:"LISA.TEASING",      type:"f-lisa"},
+  lisa_direct:           {label:"LISA.DIRECT",       type:"f-lisa"},
+  lisa_dry:              {label:"LISA.DRY",          type:"f-lisa"},
+  lisa_curious:          {label:"LISA.CURIOUS",      type:"f-lisa"},
+  lisa_vulnerable:       {label:"LISA.VULNERABLE",   type:"f-lisa"},
+  lisa_wants_one_on_one: {label:"ONE.ON.ONE",        type:"f-lisa"},
+  lisa_honest_opener:    {label:"HONEST.OPENER",     type:"f-lisa"},
+  lisa_compliment:       {label:"LISA.OBSERVED",     type:"f-lisa"},
+  lisa_positive_vibes:   {label:"POSITIVE.ONLY",     type:"f-lisa"},
+  lisa_playful:          {label:"CHARM.ACTIVE",      type:"f-lisa"},
+  lisa_reads_him:        {label:"READS.HIM",         type:"f-lisa"},
+  /* ── Ch1 Shared flags ── */
+  pidgin_exchange:       {label:"PIDGIN.MOMENT",     type:"f-shared"},
+  shared_vibe_read:      {label:"VIBE.SYNC",         type:"f-shared"},
+  music_shared:          {label:"MUSIC.SHARED",      type:"f-shared"},
+  cut_through:           {label:"CUT.THROUGH",       type:"f-shared"},
+  /* ── Ch2 flags ── */
+  ch2_extension:         {label:"CH2.EXTENDED",      type:"f-shared"},
+  ch2_callback:          {label:"CALLBACK.ACTIVE",   type:"f-shared"},
+  ch2_humor_landed:      {label:"HUMOR.LANDED",      type:"f-osi"},
+  ch2_direct_question:   {label:"CH2.DIRECT.Q",      type:"f-shared"},
+  ch2_opened_more:       {label:"OPENED.MORE",       type:"f-shared"},
+  /* ── Ch3 flags ── */
+  ch3_honest_answer:     {label:"HONEST.ANSWER",     type:"f-shared"},
+  ch3_test_passed:       {label:"TEST.PASSED",       type:"f-shared"},
+  ch3_deflected:         {label:"CH3.DEFLECTED",     type:"f-shared"},
+  ch3_tension_nav:       {label:"TENSION.NAV",       type:"f-shared"},
+  /* ── Ch4 flags ── */
+  ch4_vulnerable:        {label:"VULNERABLE.OPEN",   type:"f-shared"},
+  ch4_flag_callback:     {label:"FLAG.CALLBACK",     type:"f-shared"},
+  ch4_depth_reached:     {label:"DEPTH.REACHED",     type:"f-shared"},
+  /* ── Ch5 flags ── */
+  ch5_moved_together:    {label:"MOVED.TOGETHER",    type:"f-shared"},
+  ch5_shared_exp:        {label:"SHARED.EXP",        type:"f-shared"},
+  ch5_pivot_clean:       {label:"PIVOT.CLEAN",       type:"f-shared"},
+  /* ── Ch6 flags ── */
+  ch6_solidified:        {label:"CH6.SOLID",         type:"f-shared"},
+  ch6_named:             {label:"NAMED.IT",          type:"f-shared"},
+};
+
+/* ══════════════════════════════════════════════════════════════
+   STORY DATA  —  STORY_DATA[partnerID][playerGender][mode][ch]
+══════════════════════════════════════════════════════════════ */
+const STORY_DATA = {
+  OL: {
+
+/* ══════════════════════════════════════════════════════════════
+   M · ENCOUNTER  (Osi voice · Lisa NPC)
+══════════════════════════════════════════════════════════════ */
+    M: {
+      encounter: {
+
+        ch1: {
+          intro: {emoji:"🥃",mode_label:"Mode 01 · The Encounter",title:"Chapter 1",subtitle:"Low Vibes, High Frequency",
+            setting:"A private Abuja spot. The crowd is decent but nothing is particularly happening. You arrived an hour ago. She got here twenty minutes after you, ordered something amber without looking at the menu, sat two seats down, and has been on her phone since. You have been running a quiet assessment of the room. The data keeps pointing at her."},
+          scenes: {
+            s1: {mood:"scanning",narration:"She has scrolled past the same section three times. Phone face-up, which means she actually wants to be interrupted. She glances over, holds eye contact a second longer than necessary, and looks back at her drink.",npc_line:null,affinity_gate:null,
+              options:[
+                {label:"Analyst",    text:"\"I ran the numbers. You have checked that screen twelve times since I noticed. Nothing out there is doing better than this spot right now.\"", delta:20,sets_flag:"wit_observed",   next:"s2a",outcome:null},
+                {label:"Pidgin Moment",text:"\"Oya now. You have been on that phone since I got here. Everything alright with you?\"",                                                    delta:15,sets_flag:"pidgin_exchange",next:"s2b",outcome:null},
+                {label:"Silent Play", text:"Order her another of whatever she is having. Set it next to her without a word.",                                                             delta:8, sets_flag:null,             next:"s2c",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:"She puts the phone fully face-down.",npc_line:{speaker:"Lisa",text:"So you are the type who clocks everything. Good to know."},affinity_gate:null,
+              options:[
+                {label:"Dry",    text:"\"Don't flatter yourself. I was counting by accident. Standard occupational hazard.\"",delta:18,sets_flag:"forensics_active",next:"s3_high",outcome:null},
+                {label:"Honest", text:"\"Only the things worth remembering. You made the shortlist.\"",                       delta:15,sets_flag:null,             next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"warm_check",narration:null,npc_line:{speaker:"Lisa",text:"I am fine. This crowd is just giving me low vibes tonight, if I am being honest."},affinity_gate:null,
+              options:[
+                {label:"Shared Read",text:"\"I hear that. I have been running a quiet assessment of this room since I sat down. The math is not working in anyone's favour.\"",delta:16,sets_flag:"shared_vibe_read",next:"s3_high",outcome:null},
+                {label:"Direct",     text:"\"So why are you still here, then?\"",                                                                                           delta:12,sets_flag:null,              next:"s3_mid",outcome:null}
+              ]},
+            s2c:{mood:"testing",narration:"She looks at the drink. Looks at you. The whole thing takes about three seconds.",npc_line:{speaker:"Lisa",text:"You did not even ask what I wanted."},affinity_gate:null,
+              options:[
+                {label:"Confident",  text:"\"You were finishing that one. Same drink seemed like the logical inference. Tell me if I was wrong.\"",delta:15,sets_flag:null,next:"s3_mid",outcome:null},
+                {label:"Accountable",text:"\"Fair point. What do you actually want?\"",                                                           delta:5, sets_flag:null,next:"s3_low",outcome:null}
+              ]},
+            s3_high:{mood:"intrigued",narration:"She is properly facing you now. The phone is somewhere she has forgotten about.",npc_line:{speaker:"Lisa",text:"Okay, be honest. Do you actually come out to spots like this, or do you just coordinate everything from a distance?"},affinity_gate:{min:20,exit_scene:"exit_low"},
+              options:[
+                {label:"Forensic",text:"\"I come to audit. Tonight the projected return on investment changed around twenty minutes ago. You cleared the vetting criteria.\"",delta:22,sets_flag:"logistics_humor",next:"s4",outcome:null},
+                {label:"Honest",  text:"\"Both, depending on the situation. Tonight I had a specific reason to stay in one place.\"",                                        delta:15,sets_flag:null,             next:"s4",outcome:null}
+              ]},
+            s3_mid:{mood:"considering",narration:null,npc_line:{speaker:"Lisa",text:"Are you always this calculated, or is tonight a special occasion?"},affinity_gate:{min:15,exit_scene:"exit_low"},
+              options:[
+                {label:"Self-aware",text:"\"I run passive diagnostics on every situation I am in. It is just the way the mind works. Do not read too much into it.\"",delta:18,sets_flag:"forensics_active",next:"s4",outcome:null},
+                {label:"Disarmed",  text:"\"Usually worse, actually. Tonight I am operating at maybe sixty percent.\"",                                               delta:10,sets_flag:null,             next:"s4",outcome:null}
+              ]},
+            s3_low:{mood:"cooling",narration:"She accepts the answer. Nods slowly. Picks up her phone again, less absorbed, but still.",npc_line:{speaker:"Lisa",text:"Okay. That is fair."},affinity_gate:{min:10,exit_scene:"exit_low"},
+              options:[
+                {label:"Recovery",text:"\"Do not go back to the phone. I am objectively more interesting. Test the hypothesis.\"",delta:14,sets_flag:"wit_observed",next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"She has the involuntary smile, the kind that happens before the person decides to have it.",npc_line:{speaker:"Lisa",text:"Okay. I will admit it. You are interesting. I genuinely hate that for me right now."},affinity_gate:null,
+              options:[
+                {label:"Direct",      text:"\"Stop fighting it, abi. You are already losing that argument.\"",                                                           delta:20,sets_flag:"pidgin_exchange",next:"END",outcome:"high"},
+                {label:"Music Drop",  text:"\"You know that Addicted track, the Billie sample? That has been on repeat in my head all evening. Anyway. What were you saying.\"",delta:18,sets_flag:"music_shared",   next:"END",outcome:"high"},
+                {label:"Understated", text:"\"I am just standing here. The situation is doing the work on its own.\"",                                                   delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"She is polite in the specific way that means she is already elsewhere in her head. You do a quiet post-mortem. The variables were not aligned tonight.",npc_line:{speaker:"Lisa",text:"It was nice to meet you. Enjoy your evening."},affinity_gate:null,
+              options:[{label:"Graceful Exit",text:"\"You too. Take care.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        /* ── Ch2 The Setup ───────────────────────────────────── */
+        ch2: {
+          intro: {emoji:"🌒",mode_label:"Mode 01 · The Encounter",title:"Chapter 2",subtitle:"Still Here",
+            setting:"The spot has thinned out considerably. It is close to midnight. Another round appeared at some point without either of you actively ordering it. The conversation has moved past the introductory register into something less structured. Neither of you has made a move to leave."},
+          scenes: {
+            s1:{mood:"warm_check",narration:"The dynamic has settled. She is fully turned toward you in a way that stopped being about the original conversation an hour ago.",npc_line:{speaker:"Lisa",text:"So. Neither of us made an exit move. I want to acknowledge that out loud."},affinity_gate:null,
+              options:[
+                /* [DEV] if wit_observed flag was set in Ch1, this callback lands harder */
+                {label:"Analyst",  text:"\"The exit probability dropped significantly around the forty-minute mark. I updated the model accordingly.\"",delta:18,sets_flag:"ch2_humor_landed",next:"s2a",outcome:null},
+                {label:"Present",  text:"\"I noticed. I did not want to be the one to name it first, but yes, here we are.\"",                        delta:15,sets_flag:"ch2_extension",  next:"s2b",outcome:null},
+                {label:"Simple",   text:"\"You stayed. I stayed. The rest writes itself.\"",                                                          delta:12,sets_flag:"ch2_extension",  next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:"She laughs properly, not the social version.",npc_line:{speaker:"Lisa",text:"You keep doing that. The analysis thing. Does it ever actually turn off?"},affinity_gate:null,
+              options:[
+                {label:"Honest",   text:"\"Not completely. But the volume comes down around people who actually hold my attention.\"",delta:20,sets_flag:"ch2_callback",next:"s3_high",outcome:null},
+                {label:"Deflect",  text:"\"What would you prefer? I can switch modes if the current one is exhausting.\"",          delta:14,sets_flag:null,          next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"playful",narration:null,npc_line:{speaker:"Lisa",text:"Alright. Since we are both still here. What do you actually want to talk about now? Not the easy version."},affinity_gate:null,
+              options:[
+                {label:"Direct",   text:"\"Something you have not told anyone in this room tonight. That is where the interesting conversations live.\"",delta:16,sets_flag:"ch2_direct_question",next:"s3_high",outcome:null},
+                {label:"Callback", text:"\"Whatever you were thinking about when you were on your phone earlier. Start there.\"",                      delta:14,sets_flag:"ch2_callback",       next:"s3_high",outcome:null},
+                {label:"Honest",   text:"\"I don't know yet. That is the honest answer.\"",                                                           delta:10,sets_flag:null,                next:"s3_mid", outcome:null}
+              ]},
+            s3_high:{mood:"soft",narration:"The bar is down to a third of what it was. The music has dropped a register.",npc_line:{speaker:"Lisa",text:"Can I ask you something direct? I want the real answer, not the one you prepared."},affinity_gate:{min:25,exit_scene:"exit_low"},
+              options:[
+                {label:"Open",     text:"\"Go ahead.\"",                                                                    delta:20,sets_flag:"ch2_direct_question",next:"s4",outcome:null},
+                {label:"Measured", text:"\"I will flag it upfront if I am going to dodge it. Go.\"",                        delta:16,sets_flag:"ch2_direct_question",next:"s4",outcome:null}
+              ]},
+            s3_mid:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"You are doing the thing where you let me carry the conversation. I noticed you do that when you are thinking."},affinity_gate:{min:20,exit_scene:"exit_low"},
+              options:[
+                {label:"Clocked",  text:"\"You are the first person to name it. Most people just fill the silence.\"",      delta:18,sets_flag:"ch2_callback",next:"s4",outcome:null},
+                {label:"Wry",      text:"\"Is that a problem?\"",                                                           delta:14,sets_flag:null,          next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"She is watching you with something that has moved past assessment.",npc_line:{speaker:"Lisa",text:"What are you actually like when you stop running the analysis? I am not sure I have seen that version yet."},affinity_gate:null,
+              options:[
+                {label:"Vulnerable",text:"\"You have seen more of it tonight than most people get. That is not an exaggeration.\"",                delta:22,sets_flag:"ch2_opened_more",next:"END",outcome:"high"},
+                {label:"Curious",   text:"\"What would convince you that you had?\"",                                                              delta:16,sets_flag:null,             next:"END",outcome:"mid"},
+                {label:"Deflect",   text:"\"The analysis is always running. What changes is what I choose to do with the output.\"",               delta:8, sets_flag:null,             next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The energy has leveled off. She is warm but it has found its ceiling for tonight.",npc_line:{speaker:"Lisa",text:"It was a really good evening. I am going to head out."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"Of course. Take care.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        /* ── Ch3 The Test ────────────────────────────────────── */
+        ch3: {
+          intro: {emoji:"⚡",mode_label:"Mode 01 · The Encounter",title:"Chapter 3",subtitle:"The Question",
+            setting:"You have been talking long enough that the casual surface has worn through. She has the look of someone who has been holding a specific question for a while and has decided the window is now."},
+          scenes: {
+            s1:{mood:"testing",narration:"She orders water. The drink is done. That is a signal.",npc_line:{speaker:"Lisa",text:"I want to ask you something and I want you to be honest. What do you actually do with people you connect with? What is the pattern after the first night?"},affinity_gate:null,
+              options:[
+                /* [DEV] ch3_honest_answer → HIGH trust flag. Checked in Ch4 to unlock deeper scene. */
+                {label:"Honest Hard", text:"\"Usually I find a way to make it logistical before it becomes something I have to manage emotionally. I am actively working on that.\"",delta:24,sets_flag:"ch3_honest_answer",next:"s2a",outcome:null},
+                {label:"Deflect Smart",text:"\"That depends entirely on the person. You cannot run a standard answer on a non-standard variable.\"",                                  delta:14,sets_flag:"ch3_deflected",   next:"s2b",outcome:null},
+                {label:"Redirect",    text:"\"What makes you ask that specifically?\"",                                                                                               delta:8, sets_flag:null,             next:"s2c",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"She absorbs that. Does not immediately fill the space.",npc_line:{speaker:"Lisa",text:"That is the most honest thing you have said tonight. I appreciate it."},affinity_gate:null,
+              options:[
+                {label:"Weighted",  text:"\"It costs something to say out loud. I figured you would notice.\"",                                   delta:20,sets_flag:"ch3_test_passed",next:"s3_high",outcome:null},
+                {label:"Clean",     text:"\"It is just accurate. I do not see the point in the decorated version.\"",                             delta:16,sets_flag:"ch3_test_passed",next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"considering",narration:null,npc_line:{speaker:"Lisa",text:"That is a very good deflection. But I am a non-standard variable, so try again."},affinity_gate:null,
+              options:[
+                {label:"Concede",   text:"\"Fair. The honest answer is that I usually find a way to complicate things before I let them be simple.\"",delta:20,sets_flag:"ch3_honest_answer",next:"s3_high",outcome:null},
+                {label:"Admit",     text:"\"You are right. I do not have a clean answer to that.\"",                                                 delta:14,sets_flag:"ch3_tension_nav",  next:"s3_high",outcome:null}
+              ]},
+            s2c:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"Because I am trying to figure out if this is worth extending. And your pattern matters for that."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"That is a fair framing. The pattern is not great, to be honest. But I am aware of it.\"",              delta:18,sets_flag:"ch3_honest_answer",next:"s3_high",outcome:null},
+                {label:"Engaged",   text:"\"Understood. Then let me give you the real version.\"",                                                  delta:14,sets_flag:null,               next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"open",narration:"She has the look of someone who just recalibrated something internally.",
+              /* [DEV] if ch3_honest_answer is set, this line acknowledges it directly */
+              npc_line:{speaker:"Lisa",text:"I respect that. For what it is worth, my pattern is not particularly clean either. I just ask the question first."},affinity_gate:{min:35,exit_scene:"exit_low"},
+              options:[
+                {label:"Reciprocal",text:"\"What is yours?\"",                                                                                     delta:20,sets_flag:"ch3_tension_nav",next:"s4",outcome:null},
+                {label:"Even",      text:"\"That is honest. Now we are even.\"",                                                                   delta:16,sets_flag:null,             next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"The table between you has stopped being a table.",npc_line:{speaker:"Lisa",text:"So what do you think this is, then? Right now. No preparation time."},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"Something I do not want to mishandle. Which means I am going to be more careful with it than I usually am.\"",delta:24,sets_flag:"ch3_test_passed",next:"END",outcome:"high"},
+                {label:"Honest",    text:"\"I genuinely do not know. But that uncertainty feels like the right kind.\"",                                  delta:18,sets_flag:null,             next:"END",outcome:"high"},
+                {label:"Deflect",   text:"\"Too early to categorize. The data set is still incomplete.\"",                                               delta:10,sets_flag:"ch3_deflected",  next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"She is polite. The answer did not land the way either of you needed it to. She starts gathering herself.",npc_line:{speaker:"Lisa",text:"I think I have a fair picture. I am going to head out."},affinity_gate:null,
+              options:[{label:"Exit Clean",text:"\"Take care. I mean that.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        /* ── Ch4 The Deep Dive ───────────────────────────────── */
+        ch4: {
+          intro: {emoji:"🌊",mode_label:"Mode 01 · The Encounter",title:"Chapter 4",subtitle:"Underneath the System",
+            setting:"It is late. The bar has maybe ten people left. You have been talking long enough that the original framing of the night is irrelevant. The conversation has found a register that neither of you planned for, and both of you know it."},
+          scenes: {
+            s1:{mood:"deep",
+              /* [DEV] forensics_active from Ch1 triggers this narration variant — she names the mechanism */
+              narration:"She is quiet for a moment. The kind of quiet that means she is deciding how much of something to say.",npc_line:{speaker:"Lisa",text:"I want to ask you something and you might not like it. The observation thing you do. Is it ever actually about understanding people, or is it mostly about staying in control of the situation?"},affinity_gate:{min:40,exit_scene:"exit_low"},
+              options:[
+                /* [DEV] ch4_vulnerable flag is the key flag for Ch6 checkpoint bonus */
+                {label:"Honest",    text:"\"Both. And you are the first person to phrase it that way. That is actually a reasonable framing.\"",         delta:24,sets_flag:"ch4_vulnerable",  next:"s2a",outcome:null},
+                {label:"Deflect",   text:"\"It is about processing. I need to understand the geometry of a situation before I can be present in it.\"",  delta:14,sets_flag:null,              next:"s2b",outcome:null},
+                {label:"Counter",   text:"\"Fair question. What is your equivalent? What do you use?\"",                                               delta:16,sets_flag:"ch4_flag_callback",next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"She nods slowly.",npc_line:{speaker:"Lisa",text:"Okay. I appreciate that. Most people get defensive."},affinity_gate:null,
+              options:[
+                /* [DEV] if ch3_honest_answer was set, delta bonus for consistency */
+                {label:"Consistent",text:"\"Getting defensive requires believing there is something to protect. I don't have that investment here.\"",delta:20,sets_flag:"ch4_depth_reached",next:"s3_high",outcome:null},
+                {label:"Simple",    text:"\"It is just accurate. That is all.\"",                                                                   delta:16,sets_flag:null,              next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"considering",narration:null,npc_line:{speaker:"Lisa",text:"You know what your tell is? You ask a question when you are not ready to answer one."},affinity_gate:null,
+              options:[
+                {label:"Caught",    text:"\"You are right. That is exactly what I just did. Noted.\"",                                             delta:22,sets_flag:"ch4_vulnerable",  next:"s3_high",outcome:null},
+                {label:"Impressed", text:"\"That is the most accurate observation anyone has made about me in a long time.\"",                      delta:18,sets_flag:"ch4_depth_reached",next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"electric",narration:"The last few people are filtering out. The bartender has stopped pretending to be busy.",
+              /* [DEV] music_shared from Ch1 → callback opportunity here */
+              npc_line:{speaker:"Lisa",text:"Can I tell you something? I do not do this. Stay out this late talking to someone I just met. This is not my normal."},affinity_gate:null,
+              options:[
+                {label:"Reciprocal",text:"\"It is not mine either. That is worth naming.\"",                                                       delta:20,sets_flag:"ch4_depth_reached",next:"s4",outcome:null},
+                {label:"Grounded",  text:"\"I know. I noticed about an hour ago that something about this is different.\"",                         delta:18,sets_flag:"ch4_flag_callback",next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:"The music has stopped. Someone is doing last-call cleanup at the other end of the bar.",npc_line:{speaker:"Lisa",text:"I think we have to leave soon. I am not entirely sure I want to."},affinity_gate:null,
+              options:[
+                {label:"Hold It",   text:"\"Then do not decide yet. We have about fifteen minutes before we have to.\"",                            delta:22,sets_flag:"ch4_vulnerable",  next:"END",outcome:"high"},
+                {label:"Honest",    text:"\"Same. That is a useful piece of information.\"",                                                        delta:18,sets_flag:null,              next:"END",outcome:"high"},
+                {label:"Practical", text:"\"We should probably figure out what happens next.\"",                                                    delta:10,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The depth did not come. The conversation found its ceiling earlier than expected. You do a quiet assessment.",npc_line:{speaker:"Lisa",text:"I should get going. This was really good."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"It was. Safe trip home.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        /* ── Ch5 The Pivot ───────────────────────────────────── */
+        ch5: {
+          intro: {emoji:"🚗",mode_label:"Mode 01 · The Encounter",title:"Chapter 5",subtitle:"The Move",
+            setting:"The bar is closed or close enough to it. The night is not over unless someone decides it is. You are both standing outside now, and the street is doing that late-night Abuja thing where the air is slightly cooler and the decision of what comes next is just hanging there."},
+          scenes: {
+            s1:{mood:"pivot",narration:"She has her phone in her hand but has not looked at it.",npc_line:{speaker:"Lisa",text:"So. What are we doing?"},affinity_gate:{min:45,exit_scene:"exit_low"},
+              options:[
+                {label:"Decisive",  text:"\"I know a spot that is still open. Twenty minutes, different energy. If you want.\"",                    delta:22,sets_flag:"ch5_moved_together",next:"s2a",outcome:null},
+                {label:"Open",      text:"\"That is up to you. I am in either direction.\"",                                                       delta:14,sets_flag:null,               next:"s2b",outcome:null},
+                {label:"Honest",    text:"\"I do not want the night to end yet. That is the honest answer.\"",                                     delta:18,sets_flag:"ch5_moved_together",next:"s2a",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"She looks at you for a moment before answering.",npc_line:{speaker:"Lisa",text:"Okay. But I am driving."},affinity_gate:null,
+              options:[
+                {label:"Easy",      text:"\"Works for me. I already mapped the route anyway.\"",                                                   delta:18,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null},
+                {label:"Amused",    text:"\"The forensics guy lets someone else navigate. Note that down.\"",                                       delta:16,sets_flag:null,               next:"s3",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"You are doing the thing where you let me make the decision again."},affinity_gate:null,
+              options:[
+                {label:"Caught",    text:"\"You are right. There is a spot near here that is still open. Come.\"",                                 delta:18,sets_flag:"ch5_moved_together",next:"s3",outcome:null},
+                {label:"Honest",    text:"\"I did not want to assume. But yes, I have a place in mind.\"",                                         delta:14,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"The drive or the walk takes less time than either of you expected.",
+              /* [DEV] ch5_shared_exp is a strong Ch6 bonus flag */
+              npc_line:{speaker:"Lisa",text:"Can I ask you something in the car? I always think better in transit."},affinity_gate:null,
+              options:[
+                {label:"Open",      text:"\"Go ahead.\"",                                                                                          delta:16,sets_flag:null,               next:"s4",outcome:null},
+                {label:"Wry",       text:"\"Transit lowers the stakes on honest questions. I have noticed that too.\"",                            delta:20,sets_flag:"ch5_shared_exp",   next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:"Whatever she asked, the answer changed something slightly.",npc_line:{speaker:"Lisa",text:"I think tonight went differently than either of us planned."},affinity_gate:null,
+              options:[
+                {label:"Simple",    text:"\"Yes. That is accurate.\"",                                                                             delta:18,sets_flag:"ch5_shared_exp",   next:"END",outcome:"high"},
+                {label:"Specific",  text:"\"The projection I built before I sat down did not include this outcome. I am comfortable with that.\"",  delta:22,sets_flag:"ch5_pivot_clean",  next:"END",outcome:"high"},
+                {label:"Quiet",     text:"Let the silence answer.",                                                                                  delta:12,sets_flag:null,               next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The decision to extend the night does not come. It ends here, on the pavement outside the bar.",npc_line:{speaker:"Lisa",text:"I am going to head back, I think. Tonight was good."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"It was. Drive safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        /* ── Ch6 The Checkpoint ──────────────────────────────── */
+        ch6: {
+          intro: {emoji:"🔐",mode_label:"Mode 01 · The Encounter",title:"Chapter 6",subtitle:"The Statement",
+            setting:"Wherever you ended up, it is quieter here. The energy of the first spot feels a long time ago. This is the part of the night where either something gets said, or it does not, and both of you know which one is happening."},
+          scenes: {
+            s1:{mood:"checkpoint",narration:"She is not on her phone. She has not been on her phone in a long time.",npc_line:{speaker:"Lisa",text:"I want to ask you one more thing and then I think we can call it."},
+              /* [DEV] MAJOR affinity gate — Ch6 hard checkpoint */
+              affinity_gate:{min:55,exit_scene:"exit_low"},
+              options:[
+                {label:"Ready",     text:"\"Ask it.\"",                                                                                            delta:16,sets_flag:null,next:"s2",outcome:null},
+                {label:"Measured",  text:"\"Go ahead. I am not going anywhere.\"",                                                                 delta:18,sets_flag:null,next:"s2",outcome:null}
+              ]},
+            s2:{mood:"soft",narration:null,npc_line:{speaker:"Lisa",text:"Are you actually interested in this, or was tonight just interesting? Because those are two different things and I would like to know which one."},affinity_gate:null,
+              options:[
+                /* [DEV] ch4_vulnerable + ch3_honest_answer flags give bonus credibility here */
+                {label:"Committed", text:"\"I am interested in this. The night being interesting is a secondary observation.\"",                    delta:26,sets_flag:"ch6_named",      next:"s3",outcome:null},
+                {label:"Honest",    text:"\"Both are true. And I know they are not the same thing. But yes.\"",                                     delta:20,sets_flag:"ch6_named",      next:"s3",outcome:null},
+                {label:"Careful",   text:"\"I need to think about how to answer that properly.\"",                                                  delta:8, sets_flag:null,             next:"s3_mid",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"She takes that in. Something settles in her posture.",npc_line:{speaker:"Lisa",text:"Okay. Good. Because I did not want to be the only person who felt like tonight was something."},affinity_gate:null,
+              options:[
+                {label:"Certain",   text:"\"You were not the only person. That is on the record now.\"",                                           delta:22,sets_flag:"ch6_solidified", next:"END",outcome:"high"},
+                {label:"Grounded",  text:"\"You were not. And I am glad one of us said it.\"",                                                     delta:18,sets_flag:"ch6_solidified", next:"END",outcome:"high"}
+              ]},
+            s3_mid:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"That is a very careful answer."},affinity_gate:null,
+              options:[
+                {label:"Accountable",text:"\"You deserve a better one. Tonight was something. That is the accurate version.\"",                    delta:20,sets_flag:"ch6_named",      next:"s3",outcome:null},
+                {label:"Honest",    text:"\"I know. I am working on saying things faster than I think them.\"",                                    delta:14,sets_flag:null,             next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The affinity was not there. The night was real but the connection did not build the foundation it needed. She is gracious about it.",npc_line:{speaker:"Lisa",text:"I think tonight was really good. I will leave it at that."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"Same. I mean that.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }}
+
+      }, /* end M.encounter */
+
+/* ══════════════════════════════════════════════════════════════
+   M · DATE  (Osi voice · Lisa NPC)
+══════════════════════════════════════════════════════════════ */
+      date: {
+
+        ch1: {
+          intro: {emoji:"🕯️",mode_label:"Mode 02 · The Date",title:"Chapter 1",subtitle:"Running the Scenarios",
+            setting:"A proper restaurant. Your choice, obviously. You scouted it in advance and she can probably tell. Wine is already poured. She arrived at the table before you did, which is unusual. She looks good and she knows it. The menus are still untouched."},
+          scenes: {
+            s1:{mood:"warm_check",narration:"She looks up when you arrive. Her hair is freshly retwisted. You clock it before you even pull out the chair.",npc_line:{speaker:"Lisa",text:"You actually made it. I was starting to think you got held up somewhere running logistics."},affinity_gate:null,
+              options:[
+                {label:"Observant",text:"\"The retwist came out well, by the way. Had to say it before we got into anything else.\"",                                                          delta:22,sets_flag:"noticed_detail",  next:"s2a",outcome:null},
+                {label:"Forensic", text:"\"I built in a fifteen-minute buffer for traffic. You got here ten minutes early. Statistically, that makes you the one with the logistics problem.\"",delta:18,sets_flag:"forensics_active",next:"s2a",outcome:null},
+                {label:"Apologetic",text:"\"I am sorry. How long have you been waiting?\"",                                                                                                  delta:8, sets_flag:null,              next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:null,npc_line:{speaker:"Lisa",text:"You are already clocking me and we have not even ordered yet. Should I be concerned?"},affinity_gate:null,
+              options:[
+                {label:"Honest",  text:"\"Just running standard observation protocols. Nothing personal. I do it with every situation I am in.\"",delta:18,sets_flag:"forensics_active",next:"s3_high",outcome:null},
+                {label:"Easy",    text:"\"You make it easy. Anyway, what are we drinking.\"",                                                     delta:14,sets_flag:null,             next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"About ten minutes. It is fine, honestly. I hope the evening is going well for you."},affinity_gate:null,
+              options:[
+                {label:"Accountable",text:"\"I will arrive earlier next time. Noted and filed.\"",     delta:15,sets_flag:null,next:"s3_mid",outcome:null},
+                {label:"Redirect",   text:"\"Genuinely sorry. How was the rest of your day before this?\"",delta:10,sets_flag:null,next:"s3_mid",outcome:null}
+              ]},
+            s3_high:{mood:"open",narration:"Neither of you has touched the wine. That detail is doing something.",npc_line:{speaker:"Lisa",text:"Okay, honest question. Were you nervous before tonight, or is this just your default simulation mode?"},affinity_gate:{min:20,exit_scene:"exit_low"},
+              options:[
+                {label:"Vulnerable",  text:"\"Slightly. Don't let that leave this table.\"",                                                                                       delta:22,sets_flag:"nerves_admitted", next:"s4",outcome:null},
+                {label:"Honest Humor",text:"\"I had the location pre-scouted, the exit routes mapped, and three conversation hypotheses loaded. I was mostly fine.\"",            delta:18,sets_flag:"logistics_humor", next:"s4",outcome:null},
+                {label:"Redirect",    text:"\"Why, were you?\"",                                                                                                                  delta:10,sets_flag:null,              next:"s4",outcome:null}
+              ]},
+            s3_mid:{mood:"checking_in",narration:null,npc_line:{speaker:"Lisa",text:"How are you actually doing? Not the surface answer, the real one."},affinity_gate:{min:15,exit_scene:"exit_low"},
+              options:[
+                {label:"Honest",text:"\"It has been one of those weeks where the frequency has been off. But this is a good variable to introduce.\"",delta:18,sets_flag:"honest_mode",next:"s4",outcome:null},
+                {label:"Steady",text:"\"Just getting through it. Sitting here is significantly better than the alternative, to be fair.\"",          delta:14,sets_flag:null,        next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"She is properly present now. The kind of present where the room stops existing as a thing either of you are tracking.",npc_line:{speaker:"Lisa",text:"I like this. I was worried it would be weird but it is not. That is rare, honestly."},affinity_gate:null,
+              options:[
+                {label:"Systems Check",text:"\"I pre-ran the scenarios this afternoon. This outcome had a seventy-three percent probability. The variables co-operated.\"",delta:20,sets_flag:"logistics_humor",next:"END",outcome:"high"},
+                {label:"Present",      text:"\"Same. I think the timing was finally right.\"",                                                                           delta:16,sets_flag:null,             next:"END",outcome:"high"},
+                {label:"Quiet",        text:"Let the silence settle. Reach for your glass for the first time.",                                                           delta:10,sets_flag:null,             next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The conversation stays measured. She is present but not fully in it.",npc_line:{speaker:"Lisa",text:"Well. This was a nice evening. I appreciate you making the plans."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"Of course. Get home safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch2: {
+          intro: {emoji:"🍷",mode_label:"Mode 02 · The Date",title:"Chapter 2",subtitle:"The Second Round",
+            setting:"The first bottle is finished. Neither of you suggested leaving. The menus got put away somewhere around the forty-five minute mark. The restaurant has thinned to a few other tables. Something has shifted from the formal register of an early date into something more actual."},
+          scenes: {
+            s1:{mood:"warm_check",narration:"She is comfortable. Not in the familiar way yet, in the specific way where someone has stopped performing being comfortable.",npc_line:{speaker:"Lisa",text:"Should we get another bottle or are we done?"},affinity_gate:null,
+              options:[
+                /* [DEV] noticed_detail from Ch1 → her comfort is partly because of that early observation */
+                {label:"Decisive",  text:"\"Another bottle. The conversation is not finished.\"",                                                  delta:18,sets_flag:"ch2_extension",   next:"s2a",outcome:null},
+                {label:"Her Call",  text:"\"I am in either direction. What do you want?\"",                                                       delta:12,sets_flag:null,              next:"s2b",outcome:null},
+                {label:"Honest",    text:"\"I am not ready to leave yet. That is the honest answer.\"",                                           delta:16,sets_flag:"ch2_extension",   next:"s2a",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:null,npc_line:{speaker:"Lisa",text:"Another bottle and you have not once looked at your phone. That is genuinely impressive."},affinity_gate:null,
+              options:[
+                /* [DEV] forensics_active from Ch1 → this callback lands with more weight */
+                {label:"Callback",  text:"\"The observation protocols redirect when something more interesting is in the room.\"",                  delta:20,sets_flag:"ch2_callback",   next:"s3_high",outcome:null},
+                {label:"Simple",    text:"\"You are more interesting than my phone. That is not a high bar but I mean it.\"",                      delta:16,sets_flag:null,             next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"I will have another. Tell me something you did not plan to tell me tonight."},affinity_gate:null,
+              options:[
+                {label:"Engaged",   text:"\"I was not nervous before this. And then I got here and I was, slightly. That was not in the model.\"",  delta:20,sets_flag:"ch2_opened_more",next:"s3_high",outcome:null},
+                {label:"Honest",    text:"\"I pre-ran three different versions of this evening. This is not the one I predicted.\"",               delta:16,sets_flag:"ch2_callback",   next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"soft",narration:"The second bottle arrives. She pours both glasses this time.",npc_line:{speaker:"Lisa",text:"Can I ask you something that might be slightly out of turn?"},affinity_gate:{min:25,exit_scene:"exit_low"},
+              options:[
+                {label:"Open",      text:"\"There is no such thing at this point in the evening. Go ahead.\"",                                    delta:18,sets_flag:"ch2_direct_question",next:"s4",outcome:null},
+                {label:"Measured",  text:"\"Ask it. I will flag if I am going to dodge.\"",                                                       delta:14,sets_flag:"ch2_direct_question",next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"She considers her question for a moment before she says it.",npc_line:{speaker:"Lisa",text:"Why did you choose this place specifically? There are a hundred options and you picked this one."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"I wanted somewhere that felt like a real conversation, not a presentation. This is that.\"",            delta:22,sets_flag:"ch2_opened_more",next:"END",outcome:"high"},
+                {label:"Precise",   text:"\"Good light, low ambient noise, table spacing that allows for actual dialogue. I ran the criteria.\"",   delta:18,sets_flag:"ch2_callback",   next:"END",outcome:"high"},
+                {label:"Deflect",   text:"\"Good food. That was most of it.\"",                                                                    delta:8, sets_flag:null,             next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The extension did not happen. The evening stayed in the first register.",npc_line:{speaker:"Lisa",text:"I think I am going to call it here. Thank you for dinner."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"Thank you for staying this long. Get home safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch3: {
+          intro: {emoji:"🔍",mode_label:"Mode 02 · The Date",title:"Chapter 3",subtitle:"What Are You Looking For",
+            setting:"The second bottle is half gone. The restaurant is emptier. She has that look she gets when she has been sitting with a question for long enough that she has decided to just ask it."},
+          scenes: {
+            s1:{mood:"testing",narration:"She sets her glass down slowly.",npc_line:{speaker:"Lisa",text:"I want to ask you something direct and I want you to answer without doing the analysis thing first. What are you actually looking for right now? Not the considered version."},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"Something real. I am tired of situations that are almost things but not quite.\"",                      delta:24,sets_flag:"ch3_honest_answer",next:"s2a",outcome:null},
+                {label:"Systematic",text:"\"I want someone I do not have to explain myself to. That is the variable I am optimizing for.\"",        delta:18,sets_flag:"ch3_test_passed",  next:"s2a",outcome:null},
+                {label:"Careful",   text:"\"I am still figuring that out, to be honest.\"",                                                       delta:12,sets_flag:"ch3_deflected",    next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"She does not rush to respond. She actually thinks about it.",npc_line:{speaker:"Lisa",text:"That is a better answer than I was expecting."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"The prepared version was worse. I scrapped it in the car.\"",                                         delta:20,sets_flag:"ch3_tension_nav",  next:"s3_high",outcome:null},
+                {label:"Clean",     text:"\"I figured you would be able to tell the difference anyway.\"",                                        delta:16,sets_flag:null,              next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"Okay. That is honest. But what does that mean in practice?"},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"It means I keep ending up in situations I cannot fully commit to. And I am trying to understand why.\"",delta:20,sets_flag:"ch3_honest_answer",next:"s3_high",outcome:null},
+                {label:"Engaged",   text:"\"It means I am asking better questions than I used to. This is one of them.\"",                        delta:16,sets_flag:"ch3_tension_nav",  next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"open",narration:null,npc_line:{speaker:"Lisa",text:"I ask because I have a tendency to get into things that have potential but not direction. And I am trying not to do that anymore."},
+              /* [DEV] ch3_honest_answer → deeper reciprocal unlock */
+              affinity_gate:{min:38,exit_scene:"exit_low"},
+              options:[
+                {label:"Reciprocal",text:"\"What changed that made you more careful about it?\"",                                                 delta:20,sets_flag:"ch3_test_passed",  next:"s4",outcome:null},
+                {label:"Parallel",  text:"\"That is a problem I recognize. The potential without direction thing.\"",                             delta:18,sets_flag:"ch3_tension_nav",  next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"The restaurant is down to maybe two other tables. The waiter has stopped coming by.",npc_line:{speaker:"Lisa",text:"So. What is this then? For you. Right now."},affinity_gate:null,
+              options:[
+                {label:"Certain",   text:"\"The version of a first date where I am still thinking about it after. That does not happen often.\"",  delta:24,sets_flag:"ch3_test_passed",  next:"END",outcome:"high"},
+                {label:"Honest",    text:"\"Something I want to find out more about. That is the most accurate thing I can say right now.\"",      delta:18,sets_flag:null,              next:"END",outcome:"high"},
+                {label:"Careful",   text:"\"Something worth being careful with.\"",                                                               delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The question landed and the answer did not. She wraps up gracefully.",npc_line:{speaker:"Lisa",text:"I appreciate you being honest. I will call it here."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"Take care. Drive safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch4: {
+          intro: {emoji:"🌊",mode_label:"Mode 02 · The Date",title:"Chapter 4",subtitle:"The One You Don't Analyze",
+            setting:"The restaurant has gently communicated that they are ready to close. You are still at the table. Neither of you has mentioned leaving. This is the part of the night where the prepared version of both of you has run out of material."},
+          scenes: {
+            s1:{mood:"deep",narration:"She has her elbows on the table. That stopped being a first-date posture a while ago.",
+              /* [DEV] nerves_admitted from Ch1 → she references his earlier admission here */
+              npc_line:{speaker:"Lisa",text:"Earlier you said you were slightly nervous. I keep thinking about that. Why specifically? What were you worried about?"},affinity_gate:{min:48,exit_scene:"exit_low"},
+              options:[
+                {label:"Honest",    text:"\"That I would perform the evening correctly and it would not matter. That the distance between who I am and how I come across would be too much.\"",delta:26,sets_flag:"ch4_vulnerable",  next:"s2a",outcome:null},
+                {label:"Deflect",   text:"\"The usual variables. First impression, information asymmetry, the general risk profile of wanting something to go well.\"",                     delta:14,sets_flag:null,              next:"s2b",outcome:null},
+                {label:"Counter",   text:"\"What were you worried about?\"",                                                                                                               delta:16,sets_flag:"ch4_flag_callback",next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"She is very quiet for a moment.",npc_line:{speaker:"Lisa",text:"That is not what I was expecting you to say."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"I know. I also do not usually say things like that out loud. Consider tonight an edge case.\"",         delta:22,sets_flag:"ch4_depth_reached",next:"s3_high",outcome:null},
+                {label:"Grounded",  text:"\"It is just accurate. I figured you would notice the difference anyway.\"",                            delta:18,sets_flag:null,              next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"considering",narration:null,
+              /* [DEV] music_shared from Ch1 → mention the track as emotional proxy */
+              npc_line:{speaker:"Lisa",text:"You know what you do when you are not ready to answer something? You either ask a question back or you make it technical."},affinity_gate:null,
+              options:[
+                {label:"Caught",    text:"\"You are correct. Both of those are deflection mechanisms. I use them a lot.\"",                        delta:22,sets_flag:"ch4_vulnerable",  next:"s3_high",outcome:null},
+                {label:"Impressed", text:"\"That is the most accurate observation anyone has made about me in a while.\"",                         delta:18,sets_flag:"ch4_depth_reached",next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"electric",narration:"A waiter stops by and gives the table a look that is clearly a final check. Neither of you acknowledges it.",npc_line:{speaker:"Lisa",text:"I think they want us to leave."},affinity_gate:null,
+              options:[
+                {label:"Practical", text:"\"We should probably go. But I want to keep this going somewhere.\"",                                    delta:20,sets_flag:"ch4_depth_reached",next:"s4",outcome:null},
+                {label:"Direct",    text:"\"Yes. What do you want to do about it?\"",                                                             delta:16,sets_flag:null,              next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:"You are standing outside. The restaurant light goes off behind you.",npc_line:{speaker:"Lisa",text:"This was actually really good. I did not expect it to go this long."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"Neither did I. The model was not this optimistic.\"",                                                  delta:20,sets_flag:"ch4_depth_reached",next:"END",outcome:"high"},
+                {label:"Present",   text:"\"Same. That means something.\"",                                                                       delta:18,sets_flag:null,              next:"END",outcome:"high"},
+                {label:"Practical", text:"\"We should figure out what happens next.\"",                                                            delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The depth stayed just below the surface. The evening was good but it did not reach the level it needed to.",npc_line:{speaker:"Lisa",text:"I think that is a good place to end it. Thank you for dinner."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"Thank you for the evening. Get home safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch5: {
+          intro: {emoji:"🚶",mode_label:"Mode 02 · The Date",title:"Chapter 5",subtitle:"After Dinner",
+            setting:"You are outside now. The restaurant is behind you. The night is not technically over but it requires a decision from someone. She is not on her phone. Neither are you. That is the in-between space."},
+          scenes: {
+            s1:{mood:"pivot",narration:"The street has that quiet that only exists after midnight in a place like this.",npc_line:{speaker:"Lisa",text:"So what now?"},affinity_gate:{min:50,exit_scene:"exit_low"},
+              options:[
+                {label:"Decisive",  text:"\"There is a place nearby that I have been to before. Good music, low-key. If you are not ready to end the night.\"",delta:22,sets_flag:"ch5_moved_together",next:"s2a",outcome:null},
+                {label:"Honest",    text:"\"I do not want to go home yet. I am going to be direct about that.\"",                                 delta:18,sets_flag:"ch5_moved_together",next:"s2a",outcome:null},
+                {label:"Open",      text:"\"That is up to you. I am comfortable in either direction.\"",                                          delta:12,sets_flag:null,               next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:null,npc_line:{speaker:"Lisa",text:"Okay. One condition. We walk instead of drive."},affinity_gate:null,
+              options:[
+                {label:"Easy",      text:"\"Works for me. I mapped the route anyway.\"",                                                          delta:18,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null},
+                {label:"Amused",    text:"\"The analyst lets someone else set the pace. Note that down.\"",                                        delta:16,sets_flag:null,              next:"s3",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"I can tell you want to say something. Just say it."},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"I want to keep this going. There is somewhere near here worth going to.\"",                           delta:18,sets_flag:"ch5_moved_together",next:"s3",outcome:null},
+                {label:"Honest",    text:"\"I was not ready to go home yet. That is the honest answer.\"",                                        delta:14,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"Walking. The conversation at a different tempo now, lower stakes, somehow more honest.",
+              /* [DEV] ch5_shared_exp is a strong Ch6 bonus — the walk changes something */
+              npc_line:{speaker:"Lisa",text:"I have a question and the walk makes it easier to ask it."},affinity_gate:null,
+              options:[
+                {label:"Open",      text:"\"Go ahead. I will give you the real answer.\"",                                                        delta:16,sets_flag:null,              next:"s4",outcome:null},
+                {label:"Observant", text:"\"Transit and movement lower the stakes on honest questions. I have noticed that too.\"",               delta:20,sets_flag:"ch5_shared_exp",   next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:"Whatever she asked, the air after it is different.",npc_line:{speaker:"Lisa",text:"I think tonight went differently than either of us planned."},affinity_gate:null,
+              options:[
+                {label:"Simple",    text:"\"Yes. That is accurate.\"",                                                                            delta:18,sets_flag:"ch5_shared_exp",   next:"END",outcome:"high"},
+                {label:"Precise",   text:"\"The projections I ran before dinner did not include this outcome. I am comfortable with that.\"",     delta:22,sets_flag:"ch5_pivot_clean",  next:"END",outcome:"high"},
+                {label:"Quiet",     text:"Let the silence answer for you.",                                                                        delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The move did not happen. The evening ends on the pavement outside the restaurant.",npc_line:{speaker:"Lisa",text:"I am going to head home. Tonight was really good."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"It was. Drive safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch6: {
+          intro: {emoji:"🔐",mode_label:"Mode 02 · The Date",title:"Chapter 6",subtitle:"Is This a Variable or Something Else",
+            setting:"Wherever the evening landed you, it is quieter now. The formality of the date framing has been gone for a while. This is just two people and the thing between them, and the question of whether either of you is going to name it."},
+          scenes: {
+            s1:{mood:"checkpoint",narration:"She is looking at something in the middle distance. Not her phone. Just thinking.",
+              /* [DEV] MAJOR affinity gate — Ch6 hard checkpoint */
+              npc_line:{speaker:"Lisa",text:"I want to say something and I want you to hear it without immediately running a framework on it."},affinity_gate:{min:60,exit_scene:"exit_low"},
+              options:[
+                {label:"Ready",     text:"\"I am listening.\"",                                                                                   delta:16,sets_flag:null,next:"s2",outcome:null},
+                {label:"Present",   text:"\"Go ahead. No framework.\"",                                                                           delta:18,sets_flag:null,next:"s2",outcome:null}
+              ]},
+            s2:{mood:"soft",narration:null,npc_line:{speaker:"Lisa",text:"I had a really good time tonight. The actual kind, not the polite kind. And I think you know the difference."},affinity_gate:null,
+              options:[
+                /* [DEV] ch4_vulnerable + ch3_honest_answer give bonus credibility to honesty here */
+                {label:"Honest",    text:"\"I know the difference. And yes, same. This is the actual kind.\"",                                    delta:24,sets_flag:"ch6_named",      next:"s3",outcome:null},
+                {label:"Precise",   text:"\"The difference registers. Tonight was not a close call on which side it was.\"",                       delta:20,sets_flag:"ch6_named",      next:"s3",outcome:null},
+                {label:"Careful",   text:"\"I know. I am trying to figure out how to say that properly.\"",                                       delta:10,sets_flag:null,             next:"s3_mid",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"Something settles.",npc_line:{speaker:"Lisa",text:"Good. So this is a thing we are both acknowledging now."},affinity_gate:null,
+              options:[
+                {label:"Certain",   text:"\"Yes. On the record.\"",                                                                               delta:22,sets_flag:"ch6_solidified", next:"END",outcome:"high"},
+                {label:"Warm",      text:"\"Yes. I am glad you said it first.\"",                                                                 delta:20,sets_flag:"ch6_solidified", next:"END",outcome:"high"}
+              ]},
+            s3_mid:{mood:"neutral",narration:null,npc_line:{speaker:"Lisa",text:"You are in your head again."},affinity_gate:null,
+              options:[
+                {label:"Accountable",text:"\"You are right. What I am trying to say is that tonight was the actual kind. That is the honest version.\"",delta:20,sets_flag:"ch6_named",next:"s3",outcome:null},
+                {label:"Honest",    text:"\"I know. I am working on saying things at the speed I feel them.\"",                                   delta:14,sets_flag:null,             next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The checkpoint was not met. The connection was real but the foundation needed more time to set. She handles it gracefully.",npc_line:{speaker:"Lisa",text:"Tonight was genuinely good. I will leave it there."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"Same. And I mean that. Get home safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }}
+
+      } /* end M.date */
+
+    }, /* end M */
+
+/* ══════════════════════════════════════════════════════════════
+   F · ENCOUNTER  (Lisa voice · Osi NPC)
+══════════════════════════════════════════════════════════════ */
+    F: {
+      encounter: {
+
+        ch1: {
+          intro: {emoji:"🌙",mode_label:"Mode 01 · The Encounter",title:"Chapter 1",subtitle:"Clocking the Room",
+            setting:"A private Abuja spot. Good energy tonight, better than the last few places you have been. He arrived before you, and you can tell because he moves through the space like he has already mapped it. He has been coordinating something on his phone for the last ten minutes. Methodical. Very him. He finally sets it down."},
+          scenes: {
+            s1:{mood:"clocking",narration:"He notices you noticing. He does not perform surprise or manufacture charm. He just meets the energy directly, like he was expecting it.",npc_line:{speaker:"Osi",text:"How long have you been here?"},affinity_gate:null,
+              options:[
+                {label:"Teasing",text:"\"Long enough to notice your phone needs a break. What exactly were you coordinating over there?\"",delta:20,sets_flag:"lisa_teasing",next:"s2a",outcome:null},
+                {label:"Direct", text:"\"Long enough to wonder when you were going to actually acknowledge that I exist.\"",                delta:18,sets_flag:"lisa_direct",next:"s2a",outcome:null},
+                {label:"Easy",   text:"\"Not long. This spot is giving good energy tonight.\"",                                           delta:10,sets_flag:null,          next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:"He produces that specific half-smile, the one that means something genuinely landed.",npc_line:{speaker:"Osi",text:"I observe everything. I just had to close out a few things first. Priorities."},affinity_gate:null,
+              options:[
+                {label:"Dry",    text:"\"So I rank below logistics in the operational order. That is genuinely something to know about you.\"",delta:22,sets_flag:"lisa_dry",    next:"s3_high",outcome:null},
+                {label:"Curious",text:"\"You are always plotting something. What was it this time, actually?\"",                             delta:18,sets_flag:"lisa_curious",next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Osi",text:"It is decent. You came by yourself?"},affinity_gate:null,
+              options:[
+                {label:"Playful",text:"\"Are you always this direct with people you have just met, or is that specifically for me?\"",delta:14,sets_flag:null,next:"s3_mid",outcome:null},
+                {label:"Open",   text:"\"Friends are floating around somewhere. How are you doing though?\"",                         delta:10,sets_flag:null,next:"s3_mid",outcome:null}
+              ]},
+            s3_high:{mood:"soft",narration:"He puts his phone in his pocket. Face-down. You both understand what that gesture means.",npc_line:{speaker:"Osi",text:"Funny thing. I was at three different spots tonight. This was the last stop on the route."},affinity_gate:{min:20,exit_scene:"exit_low"},
+              options:[
+                {label:"Warmth",    text:"\"So I am the last resort. That is a charming thing to admit on a first conversation.\"",         delta:18,sets_flag:null,          next:"s4",outcome:null},
+                {label:"Cut Through",text:"\"What specifically made you decide to stay though? Like the actual reason.\"",                  delta:24,sets_flag:"cut_through",  next:"s4",outcome:null}
+              ]},
+            s3_mid:{mood:"checking_in",narration:null,npc_line:{speaker:"Osi",text:"Are you feeling the energy tonight or not?"},affinity_gate:{min:15,exit_scene:"exit_low"},
+              options:[
+                {label:"Honest",  text:"\"Honestly I have been feeling a bit low lately. But tonight is actually okay. Better than I was expecting.\"",delta:20,sets_flag:"lisa_vulnerable",next:"s4",outcome:null},
+                {label:"Measured",text:"\"It is okay. Better now, I think.\"",                                                                        delta:12,sets_flag:null,             next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"He is looking at you the way he looks at things he is actually trying to understand, not analyze. Just pay attention to.",npc_line:{speaker:"Osi",text:"Real question. Are you coming out tomorrow?"},affinity_gate:null,
+              options:[
+                {label:"Direct Desire",text:"\"Depends. Is it a whole group situation or just us?\"",                                       delta:25,sets_flag:"lisa_wants_one_on_one",next:"END",outcome:"high"},
+                {label:"Playing",      text:"\"Let me see how the rest of tonight goes first.\"",                                           delta:18,sets_flag:null,                    next:"END",outcome:"high"},
+                {label:"Non-commit",   text:"\"Maybe. I will let you know.\"",                                                              delta:8, sets_flag:null,                    next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"He gives a single nod. Polite. Goes back to his phone. Clean.",npc_line:{speaker:"Osi",text:"Alright. Enjoy your evening."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"You too. Good night.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch2: {
+          intro: {emoji:"🌒",mode_label:"Mode 01 · The Encounter",title:"Chapter 2",subtitle:"He Is Still There",
+            setting:"He stayed. The phone has been in his pocket for the last forty-five minutes. You know from observation that this is not nothing for him. The crowd has thinned and the two of you have claimed a corner of the room by default."},
+          scenes: {
+            s1:{mood:"warm_check",narration:"He is watching the room the way he always does, but you have started to notice his gaze keeps coming back.",npc_line:{speaker:"Osi",text:"You got quiet. What is happening in there?"},affinity_gate:null,
+              options:[
+                /* [DEV] lisa_teasing from Ch1 → she plays with the observation framing */
+                {label:"Teasing",   text:"\"Now you are the one doing the observations. How does it feel from this side?\"",               delta:20,sets_flag:"ch2_callback",    next:"s2a",outcome:null},
+                {label:"Honest",    text:"\"Just thinking. Tonight went differently than I planned it to.\"",                              delta:16,sets_flag:"ch2_extension",   next:"s2b",outcome:null},
+                {label:"Deflect",   text:"\"Nothing. How are you doing over there?\"",                                                    delta:10,sets_flag:null,              next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:null,npc_line:{speaker:"Osi",text:"The passive observation experience is less comfortable than the active one. Noted."},affinity_gate:null,
+              options:[
+                {label:"Dry",       text:"\"Good. Now you know.\"",                                                                       delta:18,sets_flag:"lisa_dry",        next:"s3_high",outcome:null},
+                {label:"Warm",      text:"\"I like that you notice things. Even when it is slightly unsettling.\"",                       delta:16,sets_flag:null,              next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"soft",narration:null,npc_line:{speaker:"Osi",text:"Good differently or bad differently?"},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"Good. Significantly better than I expected when I walked in, if I am being honest.\"",        delta:18,sets_flag:"ch2_opened_more", next:"s3_high",outcome:null},
+                {label:"Honest",    text:"\"Good. I was not planning to stay this long.\"",                                               delta:14,sets_flag:"ch2_extension",   next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"intrigued",narration:"He has the look of someone assembling information.",
+              /* [DEV] cut_through from Ch1 → he goes deeper faster */
+              npc_line:{speaker:"Osi",text:"You said you have been feeling low lately. What is that about, if you want to talk about it?"},affinity_gate:{min:22,exit_scene:"exit_low"},
+              options:[
+                {label:"Open",      text:"\"Just one of those stretches where the frequency is off. Nothing specific, just general low vibes. Tonight helped.\"",delta:20,sets_flag:"lisa_vulnerable",next:"s4",outcome:null},
+                {label:"Surface",   text:"\"It is fine. Nothing dramatic. I do not want to make it the topic.\"",                          delta:12,sets_flag:null,              next:"s4",outcome:null},
+                {label:"Redirect",  text:"\"Another time maybe. What about you, how have you actually been?\"",                           delta:14,sets_flag:"ch2_direct_question",next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"He nods slowly. Absorbs it without rushing to fix it. That is rare.",npc_line:{speaker:"Osi",text:"So. What happens now?"},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"I would like to keep talking. Somewhere else if the spot is closing.\"",                      delta:22,sets_flag:"ch2_extension",   next:"END",outcome:"high"},
+                {label:"Honest",    text:"\"Honestly I am not ready for this to end. That is the real answer.\"",                         delta:20,sets_flag:"ch2_opened_more", next:"END",outcome:"high"},
+                {label:"Casual",    text:"\"I guess we figure that out.\"",                                                               delta:10,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The dynamic leveled off earlier than expected. He is warm but the depth did not build.",npc_line:{speaker:"Osi",text:"This was good. I will hyu if I am around later."},affinity_gate:null,
+              options:[{label:"Cool",text:"\"Cool. Have a good one.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch3: {
+          intro: {emoji:"⚡",mode_label:"Mode 01 · The Encounter",title:"Chapter 3",subtitle:"What He Asks",
+            setting:"The conversation has turned. He stopped doing the observation thing and started actually being in it. That shift happened somewhere in the last thirty minutes and neither of you addressed it directly. And then he asks something that catches you off-guard."},
+          scenes: {
+            s1:{mood:"testing",narration:"He says it calmly, not building to it.",npc_line:{speaker:"Osi",text:"What are you like when you actually let people in? Like the version of you after the social warmth. What is underneath that?"},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"Probably more anxious than I look. And more loyal than people expect. Those are the two that do not show up in the first impression.\"",delta:24,sets_flag:"ch3_honest_answer",next:"s2a",outcome:null},
+                {label:"Teasing",   text:"\"You are asking me to skip about six chapters of a relationship in one question.\"",                                                        delta:16,sets_flag:"ch3_deflected",   next:"s2b",outcome:null},
+                {label:"Deflect",   text:"\"That depends on the person.\"",                                                                                                           delta:10,sets_flag:null,             next:"s2c",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"He absorbs that without rushing.",npc_line:{speaker:"Osi",text:"The anxious part I understand. The loyal part. How do people miss that?"},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"Because I am warm with everyone. So when I am actually invested in someone it does not look different from the outside.\"",delta:22,sets_flag:"ch3_tension_nav", next:"s3_high",outcome:null},
+                {label:"Direct",    text:"\"Because I am good at being okay. People take that at face value.\"",                                                      delta:18,sets_flag:"ch3_test_passed",next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"amused",narration:"He gives a very small nod. He knows he did that.",npc_line:{speaker:"Osi",text:"Fair. Let me rephrase. What is something about you that the person sitting where I am usually does not get to see tonight?"},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"That I am actually nervous. I am good at not showing it but I am.\"",                                                     delta:20,sets_flag:"ch3_honest_answer",next:"s3_high",outcome:null},
+                {label:"Playful",   text:"\"There is a version of me that is significantly less charming and significantly more interesting. You have not met her yet.\"",delta:18,sets_flag:"ch3_tension_nav",  next:"s3_high",outcome:null}
+              ]},
+            s2c:{mood:"neutral",narration:null,npc_line:{speaker:"Osi",text:"Okay. Who is the specific person you let in most?"},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"That is a better question. Fewer people than it looks like from the outside.\"",                                          delta:18,sets_flag:"ch3_honest_answer",next:"s3_high",outcome:null},
+                {label:"Guarded",   text:"\"I am still working out the answer to that.\"",                                                                           delta:10,sets_flag:null,              next:"s3_mid",outcome:null}
+              ]},
+            s3_high:{mood:"open",narration:"He is very still. Not uncomfortable still. Paying attention still.",
+              /* [DEV] ch3_honest_answer → he gives something back in equal measure */
+              npc_line:{speaker:"Osi",text:"I appreciate that. Most people don't answer that question. They describe their good qualities instead."},affinity_gate:{min:38,exit_scene:"exit_low"},
+              options:[
+                {label:"Warm",      text:"\"You asked the actual question. I figured you deserved the actual answer.\"",                                              delta:20,sets_flag:"ch3_tension_nav",  next:"s4",outcome:null},
+                {label:"Curious",   text:"\"What do you do when someone actually answers it?\"",                                                                     delta:16,sets_flag:null,              next:"s4",outcome:null}
+              ]},
+            s3_mid:{mood:"neutral",narration:null,npc_line:{speaker:"Osi",text:"That is fine. Some things take longer."},affinity_gate:{min:30,exit_scene:"exit_low"},
+              options:[
+                {label:"Open",      text:"\"It does not usually. I think I am being more careful than usual tonight for some reason.\"",                             delta:16,sets_flag:"ch3_tension_nav",  next:"s4",outcome:null},
+                {label:"Direct",    text:"\"Maybe next time.\"",                                                                                                     delta:10,sets_flag:null,              next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"The conversation is in a register neither of you planned for when you got here.",npc_line:{speaker:"Osi",text:"Tonight was worth the detour."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"Same. And I say that with full knowledge of what the detour cost me.\"",                                                  delta:22,sets_flag:"ch3_test_passed",  next:"END",outcome:"high"},
+                {label:"Warm",      text:"\"It really was. I am glad you stayed.\"",                                                                                 delta:18,sets_flag:null,              next:"END",outcome:"high"},
+                {label:"Deflect",   text:"\"Good. I will make sure the ROI was worth it for you.\"",                                                                 delta:10,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The question hung in the air and the answer did not fully land. He nods once.",npc_line:{speaker:"Osi",text:"Alright. It was a good night."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"It was. Take care of yourself.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch4: {
+          intro: {emoji:"🌊",mode_label:"Mode 01 · The Encounter",title:"Chapter 4",subtitle:"What She Gives",
+            setting:"Late. The spot is functionally closed. The two of you are in the last ten percent of the evening and something has shifted enough that you know the next thing either of you says is going to mean something. You have been feeling < lately and tonight is the first time that has not been the dominant frequency."},
+          scenes: {
+            s1:{mood:"deep",narration:"He is leaning back. Completely unhurried. That is its own kind of attentiveness.",
+              /* [DEV] lisa_vulnerable from Ch1/Ch2 → he references the 'feeling low' admission */
+              npc_line:{speaker:"Osi",text:"You mentioned earlier that you have been feeling low. What has that actually been about?"},affinity_gate:{min:42,exit_scene:"exit_low"},
+              options:[
+                {label:"Honest",    text:"\"Just a period where things felt smaller than they should. Not dramatic, just quieter than usual. Nights like this help.\"",delta:24,sets_flag:"ch4_vulnerable",  next:"s2a",outcome:null},
+                {label:"Deflect",   text:"\"Nothing specific. Just one of those stretches.\"",                                                                        delta:12,sets_flag:null,              next:"s2b",outcome:null},
+                {label:"Redirect",  text:"\"Why are you asking?\"",                                                                                                   delta:14,sets_flag:"ch4_flag_callback",next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"He does not rush to fill it.",npc_line:{speaker:"Osi",text:"Nights like this help. That is a good phrase for it."},affinity_gate:null,
+              options:[
+                /* [DEV] ch3_honest_answer deepens the exchange here */
+                {label:"Warm",      text:"\"You specifically helped. I do not usually lead with that kind of information but tonight it felt accurate.\"",            delta:22,sets_flag:"ch4_depth_reached",next:"s3",outcome:null},
+                {label:"Simple",    text:"\"Yeah. I mean it.\"",                                                                                                    delta:16,sets_flag:null,              next:"s3",outcome:null}
+              ]},
+            s2b:{mood:"considering",narration:null,npc_line:{speaker:"Osi",text:"I asked because you said it was okay tonight. I was trying to understand the distance between okay and actually good."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"The distance is larger than I usually admit. Tonight closed it a bit.\"",                                               delta:22,sets_flag:"ch4_vulnerable",  next:"s3",outcome:null},
+                {label:"Direct",    text:"\"That is a very specific question to ask a person you just met.\"",                                                      delta:16,sets_flag:"ch4_flag_callback",next:"s3",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"He looks at you in that direct way that has no performance in it.",npc_line:{speaker:"Osi",text:"I want to say something. You can do what you like with it."},affinity_gate:null,
+              options:[
+                {label:"Open",      text:"\"Go ahead.\"",                                                                                                           delta:16,sets_flag:null,              next:"s4",outcome:null},
+                {label:"Warm",      text:"\"I am listening.\"",                                                                                                     delta:14,sets_flag:null,              next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:null,npc_line:{speaker:"Osi",text:"I clocked something about you an hour ago and I have been sitting on it. You are a lot more careful with yourself than you let on. I think tonight you let the guard down a bit and it looks good on you."},affinity_gate:null,
+              options:[
+                {label:"Vulnerable",text:"\"Okay. I was not prepared for that and I am going to need a second.\"",                                                  delta:26,sets_flag:"ch4_depth_reached",next:"END",outcome:"high"},
+                {label:"Honest",    text:"\"That is a very accurate thing to say and now I do not know what to do with it.\"",                                      delta:22,sets_flag:"ch4_depth_reached",next:"END",outcome:"high"},
+                {label:"Deflect",   text:"\"You are very good at that. The specific observation thing.\"",                                                          delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The depth stayed just below where it needed to be. The evening ends warmly but without the thing that would have made it something.",npc_line:{speaker:"Osi",text:"Tonight was good. I will be in touch."},affinity_gate:null,
+              options:[{label:"Warm",text:"\"Yeah it was. Take care.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch5: {
+          intro: {emoji:"🚶",mode_label:"Mode 01 · The Encounter",title:"Chapter 5",subtitle:"Moving",
+            setting:"The bar is done. You are outside and the city has that specific late-night quality. He is standing next to you and neither of you has said where you are going. That is a decision that is about to happen."},
+          scenes: {
+            s1:{mood:"pivot",narration:"His phone has stayed in his pocket for the entire last hour. You know what that means.",npc_line:{speaker:"Osi",text:"What do you want to do?"},affinity_gate:{min:45,exit_scene:"exit_low"},
+              options:[
+                {label:"Direct",    text:"\"I want to keep going. There is somewhere near here if you are in.\"",                                                    delta:22,sets_flag:"ch5_moved_together",next:"s2a",outcome:null},
+                {label:"Honest",    text:"\"I do not want to go home yet. That is the honest answer.\"",                                                            delta:18,sets_flag:"ch5_moved_together",next:"s2a",outcome:null},
+                {label:"Open",      text:"\"I do not know. What do you want to do?\"",                                                                              delta:12,sets_flag:null,               next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:null,npc_line:{speaker:"Osi",text:"Okay. Lead the way. Unusual for me but acceptable."},affinity_gate:null,
+              options:[
+                {label:"Playful",   text:"\"The analyst lets someone else navigate. Logging that.\"",                                                               delta:18,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null},
+                {label:"Warm",      text:"\"It is not far. I promise the ROI will be worth it.\"",                                                                  delta:16,sets_flag:null,              next:"s3",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Osi",text:"My read is that you have somewhere in mind. You are just deciding whether to say it."},affinity_gate:null,
+              options:[
+                {label:"Caught",    text:"\"You are right. There is a place near here I like. Come.\"",                                                             delta:18,sets_flag:"ch5_moved_together",next:"s3",outcome:null},
+                {label:"Honest",    text:"\"Yes, but I was not sure if you were done for the night.\"",                                                             delta:14,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"Walking. The conversation comes easier now, the movement helps.",
+              /* [DEV] ch5_shared_exp is a strong Ch6 bonus */
+              npc_line:{speaker:"Osi",text:"Can I ask you something on the walk?"},affinity_gate:null,
+              options:[
+                {label:"Open",      text:"\"Yes. I think movement makes honest questions easier anyway.\"",                                                         delta:20,sets_flag:"ch5_shared_exp",   next:"s4",outcome:null},
+                {label:"Simple",    text:"\"Go ahead.\"",                                                                                                           delta:14,sets_flag:null,              next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:"Whatever he asked, the air after it felt lighter.",npc_line:{speaker:"Osi",text:"Tonight was not what I planned."},affinity_gate:null,
+              options:[
+                {label:"Warm",      text:"\"Same. And I mean that as a good thing.\"",                                                                             delta:18,sets_flag:"ch5_shared_exp",   next:"END",outcome:"high"},
+                {label:"Playful",   text:"\"Your model was wrong tonight. That is interesting data.\"",                                                             delta:20,sets_flag:"ch5_pivot_clean",  next:"END",outcome:"high"},
+                {label:"Quiet",     text:"\"No. But that is fine.\"",                                                                                              delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The move did not happen. The night ends here.",npc_line:{speaker:"Osi",text:"I am going to head. Tonight was worth it."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"It was. Take care.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch6: {
+          intro: {emoji:"🔐",mode_label:"Mode 01 · The Encounter",title:"Chapter 6",subtitle:"Does He Know",
+            setting:"Wherever you ended up. It is quiet here. The energy from the first spot has dissolved into something smaller and more actual. He has been present in a way you did not expect from him tonight. And now something is about to be said or it is not going to be said, and both outcomes mean something different."},
+          scenes: {
+            s1:{mood:"checkpoint",narration:"He is not filling the silence. He is just here.",
+              /* [DEV] MAJOR affinity gate */
+              npc_line:{speaker:"Osi",text:"What are you thinking right now?"},affinity_gate:{min:52,exit_scene:"exit_low"},
+              options:[
+                {label:"Honest",    text:"\"That tonight went significantly better than the last several things I tried. And I do not know what to do with that information yet.\"",delta:24,sets_flag:"ch6_named",     next:"s2",outcome:null},
+                {label:"Direct",    text:"\"That I am glad you stayed at that last spot.\"",                                                                                      delta:18,sets_flag:null,            next:"s2",outcome:null},
+                {label:"Guarded",   text:"\"Nothing specific.\"",                                                                                                                  delta:8, sets_flag:null,            next:"s2_mid",outcome:null}
+              ]},
+            s2:{mood:"soft",narration:"He takes that in without rushing it.",
+              /* [DEV] ch4_depth_reached + ch3_honest_answer → he goes deeper here */
+              npc_line:{speaker:"Osi",text:"For what it is worth. Tonight was the one where I stayed because I wanted to. Not because I had somewhere to be."},affinity_gate:null,
+              options:[
+                {label:"Vulnerable",text:"\"Okay. Now I am actually feeling something and you are going to have to give me a second.\"",                             delta:26,sets_flag:"ch6_solidified", next:"END",outcome:"high"},
+                {label:"Honest",    text:"\"I noticed. That is why I said yes every time the night extended.\"",                                                    delta:22,sets_flag:"ch6_solidified", next:"END",outcome:"high"}
+              ]},
+            s2_mid:{mood:"neutral",narration:null,npc_line:{speaker:"Osi",text:"Okay. I will try something different. Tonight was different for me. I want you to know that."},affinity_gate:null,
+              options:[
+                {label:"Open",      text:"\"For me too. I was not expecting it to go like this.\"",                                                                 delta:20,sets_flag:"ch6_named",     next:"END",outcome:"high"},
+                {label:"Honest",    text:"\"Same. I think I am just slow at saying that kind of thing out loud.\"",                                                 delta:14,sets_flag:null,            next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The checkpoint was not met. The connection was real but the foundation needed more sessions to build on.",npc_line:{speaker:"Osi",text:"Tonight was good. I will be in touch."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"Yeah it was. Take care of yourself.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }}
+
+      }, /* end F.encounter */
+
+/* ══════════════════════════════════════════════════════════════
+   F · DATE  (Lisa voice · Osi NPC)
+══════════════════════════════════════════════════════════════ */
+      date: {
+
+        ch1: {
+          intro: {emoji:"✨",mode_label:"Mode 02 · The Date",title:"Chapter 1",subtitle:"He Chose the Spot",
+            setting:"A proper restaurant. He picked it, obviously. You can tell because he is too comfortable here for it to be accidental. Candles. Wine poured before you arrived. He got there first. That detail is already doing something to you and you have not even sat down yet."},
+          scenes: {
+            s1:{mood:"warm_check",narration:"He looks up when you find the table. There is the half-smile, the specific one that means he is pleased but would absolutely never announce it directly.",npc_line:{speaker:"Osi",text:"I was starting to think you reconsidered."},affinity_gate:null,
+              options:[
+                {label:"Honest",     text:"\"I almost cancelled. Three separate times. But here I am, so that counts for something.\"",delta:22,sets_flag:"lisa_honest_opener",next:"s2a",outcome:null},
+                {label:"Playful",    text:"\"I am here, are I not. How early did you actually arrive? Be precise.\"",                   delta:16,sets_flag:null,               next:"s2a",outcome:null},
+                {label:"Compliment", text:"\"Wait. You look good. I was not expecting, sorry, what were you saying.\"",                 delta:18,sets_flag:"lisa_compliment",  next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:null,npc_line:{speaker:"Osi",text:"That is honest. I appreciate that genuinely."},affinity_gate:null,
+              options:[
+                {label:"Positive Vibes",text:"\"Only positive energy with you. I figured this was a safe space to just be straightforward.\"",delta:24,sets_flag:"lisa_positive_vibes",next:"s3_high",outcome:null},
+                {label:"Self-aware",    text:"\"I tell people everything eventually. Might as well start with myself.\"",              delta:16,sets_flag:null,                  next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"playful",narration:null,npc_line:{speaker:"Osi",text:"You are trying to use a compliment as a distraction. I have logged that."},affinity_gate:null,
+              options:[
+                {label:"Owns It",text:"\"Is it working?\"",                                                                            delta:22,sets_flag:"lisa_playful",next:"s3_high",outcome:null},
+                {label:"Facts",  text:"\"It is not a strategy, it is just an observation. Those are two different things.\"",           delta:18,sets_flag:null,          next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"soft",narration:"He reaches for his phone, not to scroll, but to open something. He turns it toward you. Spotify. One track.",npc_line:{speaker:"Osi",text:"I heard this earlier and it made me think of you for some reason. I do not have a full explanation for that."},affinity_gate:{min:20,exit_scene:"exit_low"},
+              options:[
+                {label:"Music Match",text:"\"I have been on this for the past two weeks. How did you know that.\"",                    delta:26,sets_flag:"music_shared",  next:"s4",outcome:null},
+                {label:"Reads Him",  text:"\"You share music when you do not know what else to do. I see what is happening here.\"",    delta:22,sets_flag:"lisa_reads_him",next:"s4",outcome:null},
+                {label:"Warm",       text:"\"That is actually really sweet. What else have you been listening to?\"",                   delta:14,sets_flag:null,           next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"Neither of you has looked at a phone in over twenty minutes. For both of you, that is a meaningful data point.",npc_line:{speaker:"Osi",text:"I like how you are. It is a specific thing. I have been noticing it and I figured I would just say it."},affinity_gate:null,
+              options:[
+                {label:"Vulnerable",  text:"\"Okay, I was not prepared for that and now I am actually feeling something. This is your fault entirely.\"",delta:26,sets_flag:"lisa_vulnerable",next:"END",outcome:"high"},
+                {label:"Curious",     text:"\"What kind of specific thing? I need you to be more precise about this.\"",               delta:22,sets_flag:null,             next:"END",outcome:"high"},
+                {label:"Deflect Warm",text:"\"You are entirely too smooth for your own good. But okay.\"",                            delta:12,sets_flag:null,             next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The conversation stays polite. He is present but operating at a distance.",npc_line:{speaker:"Osi",text:"This was a good evening. I will be in touch about next weekend."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"It was. Get home safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch2: {
+          intro: {emoji:"🍷",mode_label:"Mode 02 · The Date",title:"Chapter 2",subtitle:"The Long Table",
+            setting:"The first bottle is done. Neither of you suggested leaving. The restaurant has thinned out. The formal energy of a first date has been replaced by something that feels more like just two people talking, which is actually what you wanted."},
+          scenes: {
+            s1:{mood:"warm_check",narration:"He tops up your glass without being asked. That is the kind of detail you notice.",npc_line:{speaker:"Osi",text:"What are you thinking about? You went somewhere for a second."},affinity_gate:null,
+              options:[
+                /* [DEV] lisa_honest_opener from Ch1 → she continues in honest mode */
+                {label:"Honest",    text:"\"I was thinking that this is going better than I expected. I had three exit strategies ready and I have not needed any of them.\"",delta:22,sets_flag:"ch2_extension",next:"s2a",outcome:null},
+                {label:"Warm",      text:"\"Just taking it in. Tonight is good.\"",                                                                                          delta:14,sets_flag:null,           next:"s2b",outcome:null},
+                {label:"Curious",   text:"\"Actually, nothing. How are you doing over there?\"",                                                                             delta:10,sets_flag:null,           next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"amused",narration:null,npc_line:{speaker:"Osi",text:"Three exit strategies. That is a lot of pre-work for something that was allegedly going to be low-stakes."},affinity_gate:null,
+              options:[
+                {label:"Dry",       text:"\"It is not low-stakes for me. I just pretend it is.\"",                                                                     delta:22,sets_flag:"ch2_opened_more",next:"s3_high",outcome:null},
+                {label:"Honest",    text:"\"I always have exit strategies. It is nothing personal. It is just how I manage uncertainty.\"",                             delta:18,sets_flag:"ch2_callback",   next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"soft",narration:null,npc_line:{speaker:"Osi",text:"Good is a low-resolution word for what this has been. What is the specific part?"},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"That you are actually here. Not performing being here.\"",                                                                  delta:20,sets_flag:"ch2_opened_more",next:"s3_high",outcome:null},
+                {label:"Playful",   text:"\"The food, obviously. And the company. In that order, narrowly.\"",                                                          delta:16,sets_flag:"lisa_playful",   next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"intrigued",narration:"He has that look, the one where he is actually paying attention and not just observing.",
+              /* [DEV] music_shared from Ch1 → he plays something briefly on his phone here */
+              npc_line:{speaker:"Osi",text:"I want to ask you something that might be slightly out of turn for a second date."},affinity_gate:{min:24,exit_scene:"exit_low"},
+              options:[
+                {label:"Open",      text:"\"There is no such thing as out of turn at this point. Ask it.\"",                                                            delta:18,sets_flag:"ch2_direct_question",next:"s4",outcome:null},
+                {label:"Playful",   text:"\"Out of turn by whose criteria? Ask it.\"",                                                                                  delta:16,sets_flag:null,                next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"He thinks about how to phrase it.",npc_line:{speaker:"Osi",text:"What would have to happen for you to actually trust someone? Like the specific conditions. Not the general answer."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"They would have to be the same person in three different contexts. That is the real test. Most people do not pass it.\"",   delta:24,sets_flag:"ch2_opened_more",next:"END",outcome:"high"},
+                {label:"Warm",      text:"\"Consistency. That is the only one that actually matters to me.\"",                                                          delta:18,sets_flag:null,             next:"END",outcome:"high"},
+                {label:"Guarded",   text:"\"I am still figuring that out.\"",                                                                                           delta:10,sets_flag:null,             next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The evening stayed in its first register. It did not deepen.",npc_line:{speaker:"Osi",text:"Thank you for dinner. Tonight was good."},affinity_gate:null,
+              options:[{label:"Graceful",text:"\"Thank you for coming. Drive safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch3: {
+          intro: {emoji:"🔍",mode_label:"Mode 02 · The Date",title:"Chapter 3",subtitle:"The Unexpected",
+            setting:"Second bottle. The restaurant is almost empty. He has been attentive in his specific way, which means quietly present and occasionally devastating with a single observation. And then he asks you something you were not expecting him to ask."},
+          scenes: {
+            s1:{mood:"testing",narration:"He says it the way he says everything. Directly, without signposting.",npc_line:{speaker:"Osi",text:"You said earlier that you only have positive energy with me. Do you actually mean that or is that the version of you that is performing okay?"},affinity_gate:null,
+              options:[
+                /* [DEV] lisa_positive_vibes from Ch1 → he is testing whether it was real */
+                {label:"Real",      text:"\"Both can be true at once. The positive energy is real. The performance is just that I am trying harder than usual not to mess this one up.\"",delta:26,sets_flag:"ch3_honest_answer",next:"s2a",outcome:null},
+                {label:"Honest",    text:"\"It is real. But it is also working harder than it looks.\"",                                                                                 delta:20,sets_flag:"ch3_honest_answer",next:"s2a",outcome:null},
+                {label:"Deflect",   text:"\"Are you trying to find a problem with tonight?\"",                                                                                           delta:10,sets_flag:"ch3_deflected",   next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"He nods once. Like he clocked something.",npc_line:{speaker:"Osi",text:"That is the real answer. Good."},affinity_gate:null,
+              options:[
+                {label:"Curious",   text:"\"What would you have done if I had said no, it was all performance?\"",                                                    delta:20,sets_flag:"ch3_tension_nav",  next:"s3_high",outcome:null},
+                {label:"Warm",      text:"\"I figure you can usually tell the difference anyway. So I might as well be straight about it.\"",                         delta:18,sets_flag:null,              next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Osi",text:"I am not trying to find a problem. I am trying to understand what I am actually dealing with. There is a difference."},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"That is fair. The positive energy is real. But I am also trying harder than I let on. Both are true.\"",                  delta:20,sets_flag:"ch3_honest_answer",next:"s3_high",outcome:null},
+                {label:"Direct",    text:"\"Okay. Fair question. I will give you the real answer.\"",                                                                  delta:16,sets_flag:"ch3_tension_nav",  next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"open",narration:"He is quiet for a moment in the way that means he is deciding how much to give back.",
+              /* [DEV] ch3_honest_answer → he reciprocates with something real */
+              npc_line:{speaker:"Osi",text:"I appreciate the real answer. For what it is worth, I have been doing the same thing. Running the positive projection while trying not to want it too much."},affinity_gate:{min:40,exit_scene:"exit_low"},
+              options:[
+                {label:"Warm",      text:"\"Okay. Now I feel significantly better about admitting the three exit strategies.\"",                                       delta:22,sets_flag:"ch3_tension_nav",  next:"s4",outcome:null},
+                {label:"Honest",    text:"\"That is a very vulnerable thing to say out loud. I want you to know I am taking it seriously.\"",                          delta:20,sets_flag:"ch3_test_passed",  next:"s4",outcome:null}
+              ]},
+            s4:{mood:"electric",narration:"The waiter has stopped being subtle about wanting the table.",npc_line:{speaker:"Osi",text:"I think they want us to leave."},affinity_gate:null,
+              options:[
+                {label:"Easy",      text:"\"I think you are right. What are we doing about it?\"",                                                                    delta:18,sets_flag:"ch3_test_passed",  next:"END",outcome:"high"},
+                {label:"Direct",    text:"\"We should probably continue this somewhere else.\"",                                                                       delta:22,sets_flag:"ch3_test_passed",  next:"END",outcome:"high"},
+                {label:"Measured",  text:"\"I suppose that is the natural end point.\"",                                                                              delta:10,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The question did not land the way it needed to. She wraps up gracefully.",npc_line:{speaker:"Osi",text:"I appreciate the honesty. I will call it here."},affinity_gate:null,
+              options:[{label:"Clean",text:"\"Take care. Drive safe.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch4: {
+          intro: {emoji:"🌊",mode_label:"Mode 02 · The Date",title:"Chapter 4",subtitle:"The Song and Other Things",
+            setting:"You are outside, walking. The restaurant is behind you and neither of you has decided where this is going next. The conversation has reached the register where the prepared versions of both of you have run out of material. This is the actual version now."},
+          scenes: {
+            s1:{mood:"deep",narration:"He has been quiet for the last thirty seconds. Not uncomfortable, just processing.",
+              /* [DEV] music_shared from Ch1 → the callback that has been building since then */
+              npc_line:{speaker:"Osi",text:"That track I showed you earlier. Did you actually know it or were you being kind about it?"},affinity_gate:{min:50,exit_scene:"exit_low"},
+              options:[
+                {label:"Honest",    text:"\"I genuinely knew it. It has been on loop for me since it came out. The fact that you pulled it out tonight is a specific kind of unsettling.\"",delta:26,sets_flag:"ch4_flag_callback",next:"s2a",outcome:null},
+                {label:"Playful",   text:"\"I knew it. But I was also going to be kind about it regardless, so you got lucky on the overlap.\"",                                         delta:20,sets_flag:"ch4_flag_callback",next:"s2a",outcome:null},
+                {label:"Warm",      text:"\"I knew it. Why?\"",                                                                                                                          delta:14,sets_flag:null,              next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:"He absorbs that.",npc_line:{speaker:"Osi",text:"That is the kind of overlap that is either meaningless or worth paying attention to. I have not decided which."},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"I think you have already decided. You are just doing the analysis step first.\"",                                                         delta:22,sets_flag:"lisa_reads_him",  next:"s3_high",outcome:null},
+                {label:"Honest",    text:"\"Pay attention to it. I think it is the second one.\"",                                                                                   delta:20,sets_flag:"ch4_depth_reached",next:"s3_high",outcome:null}
+              ]},
+            s2b:{mood:"neutral",narration:null,npc_line:{speaker:"Osi",text:"Because music is the thing I share when I cannot explain the feeling directly. And I shared it with you on a first date."},affinity_gate:null,
+              options:[
+                {label:"Vulnerable",text:"\"That is one of the most honest things anyone has said to me on a date. I need a second.\"",                                               delta:26,sets_flag:"ch4_vulnerable",  next:"s3_high",outcome:null},
+                {label:"Warm",      text:"\"I noticed. That is why I took it seriously.\"",                                                                                          delta:20,sets_flag:"ch4_depth_reached",next:"s3_high",outcome:null}
+              ]},
+            s3_high:{mood:"electric",narration:"The walk has brought you to somewhere you were both heading without naming it.",
+              /* [DEV] lisa_vulnerable from Ch1 + ch4_vulnerable → the deepest exchange of the arc */
+              npc_line:{speaker:"Osi",text:"You said earlier that you were nervous tonight. What specifically were you nervous about?"},affinity_gate:null,
+              options:[
+                {label:"Honest",    text:"\"That I would like it too much too fast and not know what to do with that. Which is exactly what happened.\"",                             delta:26,sets_flag:"ch4_vulnerable",  next:"s4",outcome:null},
+                {label:"Warm",      text:"\"That it would not be as good as the version I had built in my head. It was better. That was unexpected.\"",                             delta:22,sets_flag:"ch4_depth_reached",next:"s4",outcome:null},
+                {label:"Deflect",   text:"\"Just the usual first-date nerves. Nothing specific.\"",                                                                                 delta:10,sets_flag:null,              next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:"He is quiet after that.",npc_line:{speaker:"Osi",text:"Good answer."},affinity_gate:null,
+              options:[
+                {label:"Curious",   text:"\"Is that all you have to say about it?\"",                                                                                               delta:20,sets_flag:"ch4_depth_reached",next:"END",outcome:"high"},
+                {label:"Warm",      text:"\"You are very calm about all of this.\"",                                                                                                delta:18,sets_flag:null,              next:"END",outcome:"high"},
+                {label:"Grounded",  text:"\"Okay. Good answer.\"",                                                                                                                  delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The depth stayed close but did not arrive. The walk ends at a natural stopping point.",npc_line:{speaker:"Osi",text:"I will get you back to your car. Tonight was worth it."},affinity_gate:null,
+              options:[{label:"Warm",text:"\"It was. Thank you for this.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch5: {
+          intro: {emoji:"🚗",mode_label:"Mode 02 · The Date",title:"Chapter 5",subtitle:"After",
+            setting:"You are in the car or standing beside it. The evening is not technically over unless one of you makes it so. He is leaning against something. Not in a rush. The city is quiet in the way that only happens after midnight."},
+          scenes: {
+            s1:{mood:"pivot",narration:"He is not on his phone. He is just here.",npc_line:{speaker:"Osi",text:"You do not have to go yet if you do not want to."},affinity_gate:{min:52,exit_scene:"exit_low"},
+              options:[
+                {label:"Direct",    text:"\"I know. I was waiting for one of us to say that.\"",                                                                                    delta:22,sets_flag:"ch5_moved_together",next:"s2a",outcome:null},
+                {label:"Honest",    text:"\"I do not want to. That is the honest answer.\"",                                                                                         delta:20,sets_flag:"ch5_moved_together",next:"s2a",outcome:null},
+                {label:"Playful",   text:"\"Are you trying to extend the evening, Osi?\"",                                                                                           delta:16,sets_flag:null,               next:"s2b",outcome:null}
+              ]},
+            s2a:{mood:"soft",narration:null,npc_line:{speaker:"Osi",text:"There is a spot nearby that is still running. If you want to call it a night at some point in the next hour instead of right now."},affinity_gate:null,
+              options:[
+                {label:"Easy",      text:"\"Yes. Lead the way. You have the map.\"",                                                                                                 delta:18,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null},
+                {label:"Warm",      text:"\"I thought you would never ask.\"",                                                                                                       delta:20,sets_flag:"ch5_shared_exp",   next:"s3",outcome:null}
+              ]},
+            s2b:{mood:"playful",narration:null,npc_line:{speaker:"Osi",text:"Observationally, yes."},affinity_gate:null,
+              options:[
+                {label:"Warm",      text:"\"Good. Because I was also trying to figure out how to extend it.\"",                                                                      delta:20,sets_flag:"ch5_moved_together",next:"s3",outcome:null},
+                {label:"Easy",      text:"\"Okay. Where are we going?\"",                                                                                                            delta:16,sets_flag:"ch5_pivot_clean",  next:"s3",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"Driving or walking. The in-between space is where things get honest.",
+              /* [DEV] ch5_shared_exp is a strong Ch6 bonus */
+              npc_line:{speaker:"Osi",text:"Can I ask you something in transit?"},affinity_gate:null,
+              options:[
+                {label:"Open",      text:"\"Yes. And you are right that it is easier in motion.\"",                                                                                  delta:18,sets_flag:"ch5_shared_exp",   next:"s4",outcome:null},
+                {label:"Amused",    text:"\"You have already formulated it. You are just checking if the timing is right.\"",                                                         delta:20,sets_flag:"lisa_reads_him",   next:"s4",outcome:null}
+              ]},
+            s4:{mood:"soft",narration:"Whatever he asked, the answer left the air slightly different.",npc_line:{speaker:"Osi",text:"Tonight was the good kind."},affinity_gate:null,
+              options:[
+                {label:"Simple",    text:"\"Yes. It really was.\"",                                                                                                                  delta:18,sets_flag:"ch5_shared_exp",   next:"END",outcome:"high"},
+                {label:"Warm",      text:"\"The actual kind, not the polite kind. I know the difference.\"",                                                                          delta:22,sets_flag:"ch5_pivot_clean",  next:"END",outcome:"high"},
+                {label:"Quiet",     text:"\"Yeah.\"",                                                                                                                                delta:12,sets_flag:null,              next:"END",outcome:"mid"}
+              ]},
+            exit_low:{mood:"exit",narration:"The night ends here. It was good but the extension did not happen.",npc_line:{speaker:"Osi",text:"I will walk you to your car. Tonight was worth it."},affinity_gate:null,
+              options:[{label:"Warm",text:"\"It was. Thank you for this.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }},
+
+        ch6: {
+          intro: {emoji:"🔐",mode_label:"Mode 02 · The Date",title:"Chapter 6",subtitle:"Naming It",
+            setting:"The last stop of the night. Or the last minutes of the last stop. He is here and present in the way that has characterized the whole evening and something is either going to be said or it is going to be left in the subtext, and both of you know which outcome you want."},
+          scenes: {
+            s1:{mood:"checkpoint",narration:"He is not looking at his phone. He has not been looking at it for a long time.",
+              /* [DEV] MAJOR affinity gate for Ch6 */
+              npc_line:{speaker:"Osi",text:"I want to say something. You can tell me if it is too much for where we are in this."},affinity_gate:{min:62,exit_scene:"exit_low"},
+              options:[
+                {label:"Open",      text:"\"Say it. We are past where too much makes sense as a concept.\"",                                                                         delta:20,sets_flag:null,next:"s2",outcome:null},
+                {label:"Warm",      text:"\"Go ahead. I am here.\"",                                                                                                                 delta:18,sets_flag:null,next:"s2",outcome:null}
+              ]},
+            s2:{mood:"soft",narration:null,
+              /* [DEV] ch4_depth_reached + music_shared + lisa_vulnerable all contribute weight here */
+              npc_line:{speaker:"Osi",text:"Tonight is the version of this that I kept thinking about when I was planning it. And it ended up better than the model. That does not happen often. I wanted you to know that."},affinity_gate:null,
+              options:[
+                {label:"Vulnerable",text:"\"I was not ready for that. I am going to need a minute before I say anything back.\"",                                                     delta:28,sets_flag:"ch6_named",      next:"s3",outcome:null},
+                {label:"Honest",    text:"\"Same. I keep thinking about whether to say this is a lot for a second date and then realizing I do not want to.\"",                       delta:24,sets_flag:"ch6_named",      next:"s3",outcome:null},
+                {label:"Warm",      text:"\"Thank you for saying that out loud.\"",                                                                                                  delta:16,sets_flag:null,             next:"s3",outcome:null}
+              ]},
+            s3:{mood:"electric",narration:"Something settles between you.",npc_line:{speaker:"Osi",text:"I would like to do this again. With that said."},affinity_gate:null,
+              options:[
+                {label:"Direct",    text:"\"Yes. Obviously yes.\"",                                                                                                                  delta:24,sets_flag:"ch6_solidified", next:"END",outcome:"high"},
+                {label:"Warm",      text:"\"I would like that too. Very much.\"",                                                                                                    delta:22,sets_flag:"ch6_solidified", next:"END",outcome:"high"}
+              ]},
+            exit_low:{mood:"exit",narration:"The checkpoint was not quite met. The evening was genuinely good but the connection needed more time. He handles it with his specific kind of grace.",npc_line:{speaker:"Osi",text:"Tonight was worth it. I will be in touch."},affinity_gate:null,
+              options:[{label:"Warm",text:"\"It was. I hope you mean that.\"",delta:0,sets_flag:null,next:"END",outcome:"reject"}]}
+          }}
+
+      } /* end F.date */
+
+    } /* end F */
+
+  } /* end OL */
+};
+
+/* ══════════════════════════════════════════════════════════════
+   ENDINGS — high / mid / reject  ×  Ch1–6  ×  4 paths
+══════════════════════════════════════════════════════════════ */
+const ENDINGS = {
+  OL: {
+    M: {
+      encounter: {
+        ch1:{high:{emoji:"🔥",badge:"b-high",label:"Electric",   title:"Last Call",               story:"She stopped being on her phone entirely. You ended up in the same corner for the rest of the night having the kind of conversation that does not have a genre. The bartender cleared glasses around you twice. The third time he said the spot was closing. She texted first the next morning. Just one word: 'so.' You already knew what it meant."},
+                  mid: {emoji:"✨",badge:"b-mid", label:"Warm",       title:"Nice Energy",             story:"Good conversation. Genuine enough. She left with 'I will reach out' that had a reasonable probability of being true. Something started tonight. Whether it gets built on comes down to the next interaction."},
+                  reject:{emoji:"🌊",badge:"b-reject",label:"Drifted",   title:"System Miss",             story:"She was polite and you were polite. The data was not aligned. You have run cleaner assessments and gotten better results. Not every session closes the way the model predicts."}},
+        ch2:{high:{emoji:"🌙",badge:"b-high",label:"Extended",   title:"The Night Revised",       story:"The round that appeared without being ordered was a statement. The revised projection held. She stayed and so did you, and the conversation found a register that neither of you anticipated. That is the kind of return on investment that does not show up in the initial model."},
+                  mid: {emoji:"☕",badge:"b-mid", label:"Steady",     title:"Building Slowly",         story:"The extension happened. The dynamic is establishing itself at a careful pace. Not everything needs to accelerate. Some things are worth being patient with."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Leveled",   title:"Ceiling Found",           story:"The energy found its limit for tonight. The evening was real but not quite enough to carry itself further. Some things need more time before they can be more things."}},
+        ch3:{high:{emoji:"⚡",badge:"b-high",label:"Test Passed", title:"The Honest One",          story:"She asked the hard question and you gave the real answer. That does not happen often. The table between you stopped being furniture at some point around the forty-minute mark. Whatever this is, it has a foundation now."},
+                  mid: {emoji:"🌒",badge:"b-mid", label:"Navigated",  title:"Careful",                 story:"The test came and you found a way through it without breaking anything. The dynamic is intact. The depth is still there waiting to be reached."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"Fell Short",title:"Not Tonight",           story:"The question landed and the answer did not quite arrive. She left gracefully. Some nights the timing is not right. That is a clean result, even if it is not the one the projection favored."}},
+        ch4:{high:{emoji:"💛",badge:"b-high",label:"Depth Reached",title:"Underneath the System",  story:"She named the mechanism and you let her be right. The bar was empty by the time the real conversation happened. She said she did not usually stay this late talking to someone she just met. You did not say anything back. You did not need to."},
+                  mid: {emoji:"🌊",badge:"b-mid", label:"Getting There",title:"Close",               story:"The depth came close tonight. The walls are lower than they were. A few more of these and something will break through properly."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Surface Only",title:"Not Yet",           story:"The conversation stayed above the line it needed to cross. Not because the potential was not there. Just because it was not the right night for that level of output."}},
+        ch5:{high:{emoji:"🚗",badge:"b-high",label:"Moved Together",title:"The Night Extended",   story:"The decision to keep going happened without either of you announcing it. The drive or the walk changed the energy in the way that physical movement always does. She said tonight went differently than either of you planned. You agreed. Both of you meant more by it than you said."},
+                  mid: {emoji:"🌙",badge:"b-mid", label:"Pivot Made",  title:"Still Going",          story:"The move happened. The night continued past where it could have ended. That itself is something."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Ended Here", title:"This Is the Stop",    story:"The night ended on the pavement outside. Not badly. Just conclusively. Not every chapter has a continuation."}},
+        ch6:{high:{emoji:"💫",badge:"b-high",label:"Solidified",  title:"On the Record",           story:"She asked directly and you answered directly. That exchange is now the foundation of whatever comes next. Both of you acknowledged that tonight was something. That acknowledgment matters."},
+                  mid: {emoji:"✨",badge:"b-mid", label:"Almost Named", title:"Getting There",        story:"The thing almost got named. The connection is real but the words for it are still arriving. That is not a problem. That is just time."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"Graceful Close",title:"A Good Night",   story:"The checkpoint was not met but the evening was real. She left with warmth. That is not nothing. It just is not what you were building toward."}}
+      },
+      date: {
+        ch1:{high:{emoji:"💛",badge:"b-high",label:"Connected",  title:"The Scenarios Didn't Account for This",story:"The wine sat untouched for the first hour. The restaurant gave last-call signals and neither of you had tracked it. She sent a voice note on the way home. That was enough."},
+                  mid: {emoji:"🌙",badge:"b-mid", label:"Promising",  title:"73% Probability Confirmed",           story:"Good date. The kind with a sequel, if the next moves are right. She said goodnight like she meant it."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Misfire",    title:"Variables Misaligned",                story:"The conditions were not right. The scenarios pointed one direction, the outcome went another."}},
+        ch2:{high:{emoji:"🍷",badge:"b-high",label:"Extended",   title:"Second Bottle",               story:"The second bottle meant the decision to stay was made again, actively. She asked why you chose the restaurant and you gave her the real answer. That is the kind of detail that builds the record correctly."},
+                  mid: {emoji:"☕",badge:"b-mid", label:"Building",   title:"Steady Pace",                 story:"The evening deepened from its starting point. The dynamic is establishing itself at the right pace. Some things should not be rushed."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"First Register",title:"It Stayed",              story:"The evening stayed where it started. Polite, warm, real, but not deeper than that."}},
+        ch3:{high:{emoji:"⚡",badge:"b-high",label:"Honest",     title:"What You Are Looking For",    story:"She asked what you wanted and you gave her the actual answer, not the considered version. That is a specific kind of trust. The restaurant gave up trying to clear the table."},
+                  mid: {emoji:"🌒",badge:"b-mid", label:"Real Start",  title:"Worth Being Careful With",    story:"The question was honest and the answer was mostly honest. The conversation found real ground tonight. That is a start."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"Honest Close",title:"Appreciated",             story:"The question landed and the answer came close but not fully. She appreciated the honesty. That matters even when the outcome is not the one you wanted."}},
+        ch4:{high:{emoji:"🌊",badge:"b-high",label:"Depth Reached",title:"The One You Don't Analyze",story:"She was waiting for the prepared version to run out of material. It did, eventually, and what was underneath it was better. The restaurant turned the lights off around you. Neither of you noticed."},
+                  mid: {emoji:"💛",badge:"b-mid", label:"Close",       title:"Almost There",               story:"The depth arrived closer to the surface than last time. A few more sessions and this becomes the version that cannot be deflected."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Surface",    title:"Just Below",                 story:"The restaurant closed around a polite conversation. The real version was close. It just did not arrive tonight."}},
+        ch5:{high:{emoji:"🚶",badge:"b-high",label:"Moved Together",title:"After Dinner",             story:"The walk happened because neither of you wanted to say goodbye at the restaurant door. She said tonight went differently than planned. You said the projections did not account for this outcome. Both of you meant more than the words."},
+                  mid: {emoji:"🌙",badge:"b-mid", label:"Walk Made",   title:"Still Going",               story:"The evening continued past its natural stopping point. That choice was mutual. That is something."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Ended",      title:"Good Ending",               story:"The evening ended outside the restaurant. It was a good date. Not everything extends."}},
+        ch6:{high:{emoji:"💫",badge:"b-high",label:"Named",       title:"A Thing Being Acknowledged",  story:"She said she wanted you to hear it without running a framework on it. You heard it. Both of you acknowledged what tonight was. That acknowledgment is the beginning of something with a structure to it."},
+                  mid: {emoji:"✨",badge:"b-mid", label:"Almost",      title:"Getting Closer",             story:"The thing almost got said. The connection is clearly there. The words are still arriving. That is fine. Some things name themselves slowly."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"Not Yet",    title:"Graceful",                  story:"The checkpoint was not met. The evening was genuinely good. She left with warmth. That is a real thing even when it is not the outcome the model predicted."}}
+      }
+    },
+    F: {
+      encounter: {
+        ch1:{high:{emoji:"🌸",badge:"b-high",label:"Tethered",   title:"He Put the Phone Away",        story:"He put the phone away and left it there. You both understand the weight of that gesture. When you left, you did not want to. He said 'oya now, we will sort out the rest' and somehow that was the exact right amount of words."},
+                  mid: {emoji:"🌙",badge:"b-mid", label:"Unresolved", title:"Let Me Know",                  story:"The energy was there. Neither of you fully committed to it. He said 'let me know if you are free' on his way out. You know the difference between his versions of that sentence."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Filed Away",title:"Cool Cool",                  story:"The conversation stayed on the surface. He checked his phone. The specific tell. 'Let me reach out later.' Standard logistics-speak for not tonight."}},
+        ch2:{high:{emoji:"💬",badge:"b-high",label:"He Stayed",  title:"The Night Extended",           story:"He stayed for another hour. The phone stayed in his pocket. The dynamic shifted from assessment to something more actual. He asked what was going on with you and waited for the real answer. That is not nothing."},
+                  mid: {emoji:"🌒",badge:"b-mid", label:"Building",   title:"Warming Up",                   story:"The extension happened and the dynamic is building steadily. He is paying attention. That is worth something."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Ceiling",   title:"That Was the Level",          story:"The energy leveled off before it got interesting. He is warm but the depth was not there tonight."}},
+        ch3:{high:{emoji:"⚡",badge:"b-high",label:"Test Passed", title:"The Actual Answer",            story:"He asked about what was underneath the social warmth. You gave him the actual answer. He absorbed it without rushing to respond. That is the thing about him — he can hold information quietly. Tonight's conversation is the kind that rewrites the original framing."},
+                  mid: {emoji:"🌒",badge:"b-mid", label:"Navigated",  title:"Getting There",                story:"The question came and you found a way through it. The connection held. There is more to come from this."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"Off Beat",  title:"Not Tonight",                 story:"The question landed awkwardly. The night ended clean. Sometimes the conversation finds its ceiling earlier than expected."}},
+        ch4:{high:{emoji:"💛",badge:"b-high",label:"Open",       title:"What She Gives",               story:"He said he had been sitting on something for an hour and then he said it. He noticed the version of you that you do not usually surface this early. You needed a second after that. That is the correct response."},
+                  mid: {emoji:"🌊",badge:"b-mid", label:"Getting Close",title:"Almost There",               story:"The depth arrived close tonight. The real version of you showed up more than usual. A few more of these and the wall is down."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Surface",   title:"Good But Not Deep",          story:"Tonight stayed warm and surface-level. The connection was there but the depth did not arrive."}},
+        ch5:{high:{emoji:"🚶",badge:"b-high",label:"Moved",      title:"Moving",                       story:"You walked somewhere. The decision was mutual without either of you saying it out loud. He said tonight was not what he planned. You said his model was wrong. Both of you laughed. That is a shared language being built."},
+                  mid: {emoji:"🌙",badge:"b-mid", label:"Continued",  title:"Still Going",                  story:"The night extended past where it could have ended. That is a decision that was made without being discussed. It means something."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Ended",    title:"Here",                         story:"The night ended where you were. Not badly. Just conclusively."}},
+        ch6:{high:{emoji:"💫",badge:"b-high",label:"Named",      title:"Does He Know",                 story:"He said it stayed with him. You said you were not ready for that. Both of you smiled at the same time and that was the answer. On the record."},
+                  mid: {emoji:"✨",badge:"b-mid", label:"Almost",     title:"Getting There",                story:"The thing almost got said. The connection is there. The words are still arriving. That is time, not failure."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"Graceful", title:"He Will Be in Touch",         story:"The checkpoint was not met. He said 'I will be in touch' with his specific inflection. You know what that means. The evening was real regardless."}}
+      },
+      date: {
+        ch1:{high:{emoji:"💫",badge:"b-high",label:"No Phones",  title:"That Specific Thing",         story:"He shared music. You shared something honest. Neither of you had touched your phones in over an hour. He said goodnight like he was already thinking about the next time."},
+                  mid: {emoji:"✨",badge:"b-mid", label:"Good Start",  title:"Real. Nice.",                 story:"The real things stayed just below the surface but you could feel them there. Next time maybe both of you reach for them."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"He Will Be in Touch",title:"I Will Let You Know", story:"He was present but operating at a remove. 'I will be in touch about next weekend.' You know the difference."}},
+        ch2:{high:{emoji:"🍷",badge:"b-high",label:"Depth",      title:"The Long Table",              story:"He asked about the specific conditions for trust and you gave him the actual answer. The restaurant emptied around you. He topped up your glass without being asked. That kind of attentiveness is its own language."},
+                  mid: {emoji:"☕",badge:"b-mid", label:"Steady",     title:"Building",                    story:"The evening deepened from where it started. The dynamic is finding its proper register. That is the right pace."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"First Level",title:"Good First Date",         story:"The evening stayed where it started. Pleasant, warm, real. Not deeper than that yet."}},
+        ch3:{high:{emoji:"⚡",badge:"b-high",label:"Test Passed", title:"The Real Answer",             story:"He tested whether the positive energy was real or performed. You gave him both parts of the answer. He gave something back in equal measure. The waiter gave up on the table. The evening became its own destination."},
+                  mid: {emoji:"🌒",badge:"b-mid", label:"Navigated",  title:"Through It",                  story:"The test came and you handled it honestly. The conversation has real ground under it now. That is progress."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"Honest Close",title:"Appreciated",            story:"The question landed and the answer was mostly honest. He appreciated it. That matters even when it does not become the outcome you wanted."}},
+        ch4:{high:{emoji:"🌊",badge:"b-high",label:"Deepest Yet", title:"The Song and Other Things",  story:"He asked about the track and the overlap was real. The conversation that followed was the kind where the prepared versions of both of you ran out of material and what came after was better. He said you were a lot more careful with yourself than you let on. You needed a moment."},
+                  mid: {emoji:"💛",badge:"b-mid", label:"Almost",     title:"Getting There",               story:"The depth arrived close tonight. The real version of you showed up more than usual. The foundation is building correctly."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Surface",   title:"Good Walk",                 story:"The walk was nice. The conversation stayed above the line it needed to cross. Not tonight."}},
+        ch5:{high:{emoji:"🚗",badge:"b-high",label:"After",      title:"The Good Kind",               story:"He said he would like to do this again and the way he said it was specific. The night continued past where it could have ended. You said tonight was the actual kind, not the polite kind. He said he knew the difference. You believed him."},
+                  mid: {emoji:"🌙",badge:"b-mid", label:"Extended",   title:"Not Over Yet",                story:"The evening continued. Both of you wanted it to. That is not nothing."},
+                  reject:{emoji:"🌫️",badge:"b-reject",label:"Ended",    title:"Worth It",                   story:"The night ended here. Warmly. Not everything extends but not everything needs to."}},
+        ch6:{high:{emoji:"💫",badge:"b-high",label:"Named",      title:"Naming It",                   story:"He said he wanted to do this again with the specific weight of someone who means it. You said yes obviously yes. That exchange is the foundation. On the record."},
+                  mid: {emoji:"✨",badge:"b-mid", label:"Almost Said",  title:"Getting Closer",             story:"He said something close to what needed to be said. You received it as close as you could. The words are still arriving for both of you. That is fine."},
+                  reject:{emoji:"🌧️",badge:"b-reject",label:"He Will Be in Touch",title:"Worth It",         story:"The checkpoint was not fully met. He said tonight was worth it with his specific quiet certainty. You believed him. That is a real thing regardless of what comes next."}}
+      }
+    }
+  }
+};
+
+
+/* ════════════════════════════════════════════════════════════
+   ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓  ENGINE  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓
+   Do not modify this section to change narrative content.
+════════════════════════════════════════════════════════════ */
+
+const STATE = {
+  v:2, partnerID:null, playerGender:null, mode:null,
+  chapter:1, scene:"s1", affinity:0, flags:{}, outcome:null, locked:false
+};
+
+const _ov = document.getElementById("overlay");
+
+function go(id) {
+  _ov.classList.add("on");
+  setTimeout(() => {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    const t = document.getElementById(id);
+    t.classList.add("active"); t.scrollTop = 0;
+    _ov.classList.remove("on");
+  }, 175);
+}
+
+function selectGender(g) { STATE.playerGender = g; go("s-mode"); }
+
+function selectMode(m) { STATE.mode = m; buildPartnerList(); go("s-partner"); }
+
+function buildPartnerList() {
+  const c = document.getElementById("partner-list"); c.innerHTML = "";
+  Object.values(PARTNERS).forEach(p => {
+    const npc = p.npc[STATE.playerGender];
+    const el  = document.createElement("div"); el.className = "sel-card";
+    el.innerHTML = `<div class="sel-tag">Profile · ${p.id}</div><span class="sel-icon">${npc.emoji}</span><div class="sel-title">${p.name}</div><div class="sel-desc">${p.desc}</div><span class="risk-pill risk-warm">NPC: ${npc.name} · ${npc.archetype}</span>`;
+    el.addEventListener("click", () => selectPartner(p.id));
+    c.appendChild(el);
+  });
+}
+
+function selectPartner(pid) {
+  STATE.partnerID = pid; STATE.chapter = 1; STATE.scene = "s1";
+  STATE.affinity = 0; STATE.flags = {}; STATE.outcome = null; STATE.locked = false;
+  renderChapterIntro();
+}
+
+function restartFlow() { go("s-gender"); }
+
+function renderChapterIntro() {
+  const data = getChapterData(); if (!data) return;
+  const i = data.intro;
+  document.getElementById("intro-icon").textContent     = i.emoji;
+  document.getElementById("intro-mode").textContent     = i.mode_label;
+  document.getElementById("intro-title").textContent    = i.title;
+  document.getElementById("intro-subtitle").textContent = i.subtitle;
+  document.getElementById("intro-setting").textContent  = i.setting;
+  go("s-intro");
+}
+
+function beginChapter() { go("s-game"); setTimeout(renderScene, 240); }
+
+function getChapterData() {
+  try { return STORY_DATA[STATE.partnerID][STATE.playerGender][STATE.mode][`ch${STATE.chapter}`]; } catch(e) { return null; }
+}
+function getSceneData() { const ch = getChapterData(); return ch ? ch.scenes[STATE.scene] : null; }
+function getEndingData(o) {
+  try { return ENDINGS[STATE.partnerID][STATE.playerGender][STATE.mode][`ch${STATE.chapter}`][o]; } catch(e) { return null; }
+}
+
+function renderScene() {
+  const scene = getSceneData(); if (!scene) return;
+  STATE.locked = false;
+  if (scene.affinity_gate && STATE.affinity < scene.affinity_gate.min) { STATE.scene = scene.affinity_gate.exit_scene; renderScene(); return; }
+  document.getElementById("gscroll").scrollTop = 0;
+  document.getElementById("pill-ch").textContent   = `CH.${STATE.chapter}`;
+  document.getElementById("pill-mode").textContent = STATE.mode === "encounter" ? "Encounter" : "Date";
+  renderFlagsBar();
+  const mood = MOODS[scene.mood] || {emoji:"🥃",label:""};
+  const em = document.getElementById("mood-emoji");
+  em.style.animation = "none";
+  requestAnimationFrame(() => { em.textContent = mood.emoji; em.style.animation = "moodPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275) both"; });
+  document.getElementById("scene-label").textContent = mood.label;
+  document.getElementById("exit-banner").style.display = scene.mood === "exit" ? "block" : "none";
+  const narrEl = document.getElementById("narration");
+  if (scene.narration) { narrEl.textContent = scene.narration; narrEl.style.display = "block"; } else { narrEl.style.display = "none"; }
+  const dialEl = document.getElementById("npc-dialogue");
+  if (scene.npc_line) { document.getElementById("npc-speaker").textContent = scene.npc_line.speaker; document.getElementById("npc-text").textContent = scene.npc_line.text; dialEl.style.display = "block"; } else { dialEl.style.display = "none"; }
+  const ce = document.getElementById("choices"); ce.innerHTML = "";
+  scene.options.forEach((opt, i) => {
+    const btn = document.createElement("button"); btn.className = "choice-btn"; btn.style.animationDelay = `${0.12 + i * 0.08}s`;
+    const ds = opt.delta !== 0 ? `<span class="choice-delta">${opt.delta > 0 ? "+" : ""}${opt.delta}</span>` : "";
+    btn.innerHTML = `<span class="choice-label">${opt.label}</span>${opt.text}${ds}`;
+    btn.addEventListener("click", () => handleChoice(opt, i));
+    ce.appendChild(btn);
+  });
+  updateVibe(false);
+}
+
+function renderFlagsBar() {
+  const bar = document.getElementById("flags-bar"); bar.innerHTML = "";
+  Object.keys(STATE.flags).forEach(k => {
+    const cfg = FLAG_DISPLAY[k]; if (!cfg) return;
+    const el = document.createElement("span"); el.className = `flag-badge ${cfg.type}`; el.textContent = cfg.label;
+    bar.appendChild(el);
+  });
+}
+
+function handleChoice(opt, idx) {
+  if (STATE.locked) return; STATE.locked = true;
+  document.querySelectorAll(".choice-btn").forEach((b,i) => b.classList.add(i===idx?"selected":"dimmed"));
+  STATE.affinity = Math.min(100, Math.max(0, STATE.affinity + opt.delta));
+  if (opt.sets_flag) STATE.flags[opt.sets_flag] = true;
+  updateVibe(true);
+  setTimeout(() => {
+    if (opt.next === "END") { STATE.outcome = opt.outcome || deriveOutcome(); showChapterEnd(); }
+    else { STATE.scene = opt.next; renderScene(); }
+  }, 520);
+}
+
+function updateVibe(pulse) {
+  const pct  = STATE.affinity;
+  const fill = document.getElementById("vibe-fill");
+  document.getElementById("vibe-num").textContent = pct;
+  fill.style.width = pct + "%";
+  if (pulse) { fill.classList.remove("pulse"); requestAnimationFrame(() => fill.classList.add("pulse")); setTimeout(() => fill.classList.remove("pulse"), 560); }
+  const lv = VIBE_LEVELS.find(l => pct >= l.min && pct < l.max) || VIBE_LEVELS[0];
+  const st = document.getElementById("vibe-status"); st.textContent = lv.text; st.style.color = lv.color;
+}
+
+function deriveOutcome() {
+  if (STATE.affinity >= 65) return "high";
+  if (STATE.affinity >= 30) return "mid";
+  return "reject";
+}
+
+function showChapterEnd() {
+  const outcome = STATE.outcome || deriveOutcome();
+  const end = getEndingData(outcome);
+  if (!end) { go("s-title"); return; }
+  document.getElementById("end-emoji").textContent = end.emoji;
+  const badge = document.getElementById("end-badge"); badge.textContent = end.label; badge.className = `outcome-badge ${end.badge}`;
+  document.getElementById("end-title").textContent = end.title;
+  document.getElementById("end-story").textContent = end.story;
+  setTimeout(() => { document.getElementById("end-vibe-fill").style.width = STATE.affinity + "%"; }, 380);
+  document.getElementById("end-vibe-num").textContent = `${STATE.affinity} / 100`;
+  /* milestone rows */
+  const npc = PARTNERS[STATE.partnerID].npc[STATE.playerGender];
+  document.getElementById("milestone-rows").innerHTML = [
+    {k:"Partner Profile",v:PARTNERS[STATE.partnerID].name},
+    {k:"NPC",            v:`${npc.name} · ${npc.archetype}`},
+    {k:"Mode",           v:STATE.mode==="encounter"?"The Encounter":"The Date"},
+    {k:"Chapter",        v:`${STATE.chapter} of 6`},
+    {k:"Outcome",        v:end.label},
+    {k:"Affinity",       v:`${STATE.affinity} / 100`},
+    {k:"Flags Logged",   v:`${Object.keys(STATE.flags).length}`},
+  ].map(r=>`<div class="milestone-row"><span class="m-key">${r.k}</span><span class="m-val">${r.v}</span></div>`).join("");
+  /* flags */
+  const ef = document.getElementById("end-flags"); ef.innerHTML = "";
+  const fkeys = Object.keys(STATE.flags);
+  fkeys.forEach(k => { const cfg=FLAG_DISPLAY[k]; if(!cfg) return; const el=document.createElement("span"); el.className=`flag-badge ${cfg.type}`; el.textContent=cfg.label; ef.appendChild(el); });
+  if (!fkeys.length) ef.innerHTML = `<span style="font-family:'Courier New',monospace;font-size:10px;color:var(--t4);">No flags set this chapter.</span>`;
+  /* sync code */
+  const payload = {v:2,pid:STATE.partnerID,pg:STATE.playerGender,mo:STATE.mode,ch:STATE.chapter,af:STATE.affinity,fl:STATE.flags,oc:outcome};
+  document.getElementById("sync-display").textContent = btoa(JSON.stringify(payload)).replace(/={1,2}$/,"");
+  /* continue button */
+  const nextChData = (() => { try { return STORY_DATA[STATE.partnerID][STATE.playerGender][STATE.mode][`ch${STATE.chapter+1}`]; } catch(e) { return null; } })();
+  const btnC = document.getElementById("btn-continue");
+  if (nextChData && outcome !== "reject") {
+    btnC.style.display = "block";
+    document.getElementById("next-ch-num").textContent = STATE.chapter + 1;
+  } else {
+    btnC.style.display = "none";
+  }
+  go("s-end");
+}
+
+/* ── Chapter navigation ─── */
+function nextChapter() {
+  STATE.chapter++;
+  STATE.scene   = "s1";
+  STATE.outcome = null;
+  STATE.locked  = false;
+  renderChapterIntro();
+}
+
+function copySyncCode() {
+  const code = document.getElementById("sync-display").textContent;
+  const el   = document.getElementById("sync-display");
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(code).then(() => { el.textContent="✓  Copied"; setTimeout(()=>el.textContent=code,2000); }).catch(()=>fallbackCopy(el,code));
+  } else { fallbackCopy(el,code); }
+}
+function fallbackCopy(el,code) {
+  try { const r=document.createRange(); r.selectNode(el); window.getSelection().removeAllRanges(); window.getSelection().addRange(r); el.textContent="Select and copy the code above"; setTimeout(()=>el.textContent=code,2500); } catch(e){}
+}
+
+function loadSync() {
+  const raw = (document.getElementById("sync-in").value||"").trim();
+  const inp = document.getElementById("sync-in");
+  if (!raw) { shakeEl(inp); return; }
+  try {
+    const padded = raw + "==".slice(0,(4-raw.length%4)%4);
+    const data   = JSON.parse(atob(padded));
+    if (!data.pid||!data.pg||!data.mo||!data.ch) throw new Error();
+    STATE.partnerID=data.pid; STATE.playerGender=data.pg; STATE.mode=data.mo;
+    STATE.chapter=parseInt(data.ch)||1; STATE.affinity=parseInt(data.af)||0;
+    STATE.flags=data.fl||{}; STATE.outcome=data.oc||null; STATE.scene="s1";
+    showChapterEnd();
+  } catch(e) {
+    shakeEl(inp); inp.value=""; inp.placeholder="Invalid code — check and retry";
+    setTimeout(()=>inp.placeholder="Paste partner sync code here...",3000);
+  }
+}
+function shakeEl(el) { el.classList.add("shake"); setTimeout(()=>el.classList.remove("shake"),440); }
+</script>
+</body>
+</html>
