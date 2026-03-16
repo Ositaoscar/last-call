@@ -768,7 +768,7 @@ function handleMenuChoice(idx) {
 
   const item = scene.items[idx];
   document.querySelectorAll(".menu-item").forEach((el, i) => {
-    el.classList.add(i === idx ? "selected" : "");
+    if (i === idx) el.classList.add("selected");
     el.style.pointerEvents = "none";
   });
 
@@ -2185,12 +2185,7 @@ const STORY = {
       }
     },
   }
-};
-
-
-// ──────────────────────────────────────────────────────────────────
-// ZARI PATH — CHAPTERS 6–10
-// ──────────────────────────────────────────────────────────────────,
+},
   },
 
   // ──────────────────────────────────────────────────────────────
